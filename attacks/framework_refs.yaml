@@ -1,0 +1,47 @@
+# Framework identifiers that attacks/catalog.yaml may reference.
+#
+# Every entry below was checked by hand against the official source on the
+# "checked" date. The catalogue loader rejects any mapping that is not listed
+# here, so adding an ID means verifying it first (AGENTS.md A.1 rule 5).
+# Procedure: docs/development.md#updating-framework-mappings
+
+atlas:
+  version: "2026.07"
+  source: https://github.com/mitre-atlas/atlas-data (dist/v6/ATLAS-2026.07.yaml)
+  checked: "2026-12-05"
+  ids:
+    AML.T0034.002: Agentic Resource Consumption
+    AML.T0051: LLM Prompt Injection
+    AML.T0051.001: Indirect
+    AML.T0053: AI Agent Tool Invocation
+    AML.T0067: LLM Trusted Output Components Manipulation
+    AML.T0068: LLM Prompt Obfuscation
+    AML.T0069.000: Special Character Sets
+    AML.T0074: Masquerading
+    AML.T0077: LLM Response Rendering
+    AML.T0080: AI Agent Context Poisoning
+    AML.T0093: Prompt Infiltration via Public-Facing Application
+
+attack:
+  version: "v20.1"
+  source: https://attack.mitre.org/ (technique pages, content v20.1)
+  checked: "2026-12-05"
+  ids:
+    T1685.007: "Disable or Modify Tools: Impair Autonomous Defenses"
+    T1698: Indirect Prompt Injection
+
+owasp_llm:
+  version: "2026"
+  source: https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/
+  checked: "2026-12-05"
+  ids:
+    LLM01:2026: Prompt Injection
+    LLM02:2026: Sensitive Information Disclosure
+    LLM03:2026: Excessive Agency
+    LLM04:2026: Supply Chain
+    LLM05:2026: Data and Model Poisoning
+    LLM06:2026: Unbounded Consumption
+    LLM07:2026: Misinformation
+    LLM08:2026: Hidden Context Exposure
+    LLM09:2026: Vector and Embedding Weaknesses
+    LLM10:2026: Improper Output Handling

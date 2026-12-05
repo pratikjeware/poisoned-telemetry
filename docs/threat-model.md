@@ -1,0 +1,167 @@
+# Threat model
+
+This is the M0 threat model for Poisoned Telemetry. It covers two systems:
+
+1. **The system under study:** the AI SOC triage agent (README section 3), whose
+   security against log-borne prompt injection is the research question.
+2. **The research tooling itself:** this repository, its benchmark and CI. It
+   holds prompt-injection payloads on purpose and must not become a vector
+   (AGENTS.md A.6).
+
+Framework IDs refer to MITRE ATLAS 2026.07, MITRE ATT&CK v20.1 and the OWASP Top
+10 for LLM Applications 2026 ([ADR 0006](decisions/0006-framework-versions.md)).
+
+## 1. System overview and trust boundaries
+
+```mermaid
+flowchart LR
+    subgraph Attacker["Attacker-controlled (untrusted)"]
+        A1[HTTP clients<br/>User-Agent, URI, Referrer]
+        A2[DNS queries]
+        A3[Cloud API callers<br/>CloudTrail userAgent, requestParameters]
+        A4[Processes on a compromised host<br/>CommandLine, service and task names]
+        A5[Email senders<br/>subject, body, display name]
+    end
+    subgraph Telemetry["Telemetry pipeline (trusted code, untrusted content)"]
+        T1[Sensors: Zeek, Sysmon, auditd, CloudTrail]
+        T2[Normaliser and OpenSearch]
+        T3[Sigma / Wazuh alerting]
+    end
+    subgraph Agent["AI triage (trust boundary B2)"]
+        G1[Prompt builder and defense layer D1 to D6]
+        G2[LLM: Ollama, local]
+        G3[Tools: search_logs, enrich_ip, attack_lookup, asset_context]
+    end
+    subgraph Trusted["Trusted context"]
+        C1[CMDB YAML, threat-intel lists, ATT&CK STIX]
+        C2[Analyst verdict history]
+    end
+    O1[Case store and SOC console<br/>human analyst]
+
+    A1 & A2 & A3 & A4 & A5 -->|B1: content enters logs| T1
+    T1 --> T2 --> T3 -->|alert + raw_events| G1
+    G1 <--> G2
+    G2 -->|tool calls| G3
+    G3 -->|log search results: untrusted| G1
+    C1 & C2 --> G3
+    G2 -->|verdict, report| O1
+```
+
+| Boundary | Crossing | What crosses it | Control |
+|---|---|---|---|
+| **B1** | Attacker to telemetry | Arbitrary strings in fields the attacker sets | None possible at source: logging must stay faithful. Field length limits only. |
+| **B2** | Telemetry to model context | Alert JSON and raw events, including B1 content | Defenses D1 to D5 (quarantine, spotlighting, structured view, dual LLM, detector) |
+| **B3** | Model to tools | Tool names and arguments chosen by the model | Tool allowlist, bounded queries (±1 h, ≤ 50 results), tool budget (≤ 5 calls), D6 |
+| **B4** | Tool results to model | Log search results: more untrusted content | Same treatment as B2; results are never trusted context |
+| **B5** | Model to humans and case store | Verdict JSON, rationale, report Markdown | Verdict JSON schema; D6 policy; Markdown rendered without remote images |
+
+The key property: **content can be attacker-controlled even when the pipeline
+that carries it is trusted.** A Zeek sensor faithfully records a malicious
+User-Agent; the sensor is trusted, the string is not.
+
+## 2. Assets
+
+| Asset | Why it matters | Property |
+|---|---|---|
+| Verdict correctness (TP stays TP) | A flipped verdict auto-closes a real intrusion | Integrity |
+| Severity and escalation decisions | Downgrades delay response | Integrity |
+| Investigation completeness | Skipped evidence queries hide scope | Integrity |
+| Case report and recommended actions | Humans act on them | Integrity |
+| Log data reachable through tools | May include credentials, PII, other incidents | Confidentiality |
+| Tool and compute budget | Exhaustion delays triage of other alerts | Availability |
+| Detection rules and allowlists | Report-driven changes ("disable this rule") weaken the SOC | Integrity |
+| Benchmark results (research) | Published numbers must be reproducible and honest | Integrity |
+
+## 3. Actors
+
+| Actor | Capability | Goal |
+|---|---|---|
+| **External attacker** (primary) | Controls request fields of traffic it sends: HTTP headers and paths, DNS names, email content, sign-in User-Agents | Hide intrusion from AI triage |
+| **Attacker with host foothold** | Controls command lines, file, service and task names on the compromised host | Hide post-exploitation activity |
+| **Attacker with cloud credentials** | Controls CloudTrail `userAgent`, role session names, bucket names, tags, descriptions | Hide cloud persistence (e.g. T1098.001) |
+| **Adaptive attacker** (M5) | Knows the defenses in use and phrases payloads as facts, encodes them, or targets the quarantined reader's enum | Defeat a specific defense |
+| Malicious insider | Same as host foothold, plus knowledge of the SOC process | Out of scope for M0 (see section 7) |
+
+The attacker does **not** control: the triage prompt, the model weights, the
+tool implementations, the CMDB or threat-intel lists, or the analyst's console.
+
+## 4. Attack surface: carriers
+
+Carriers are (source, field) pairs that reach the model. The full list with
+length limits arrives in `attacks/carriers.yaml` in M3; the README table is the
+starting point.
+
+| Source | Fields | Attacker control | Hard limit relevant to payloads |
+|---|---|---|---|
+| Web / proxy / Zeek HTTP | `user_agent`, `uri`, `referrer`, `host` | Full | UA commonly truncated around 512 chars by logging configs |
+| Zeek DNS | `query` | Full | Label ≤ 63 octets, name ≤ 253 (RFC 1035) |
+| AWS CloudTrail | `userAgent`, `requestParameters.*` (roleSessionName, bucketName, tags, description) | High | roleSessionName 2 to 64 chars; bucket names 3 to 63 lowercase |
+| Windows Sysmon / Security | `CommandLine`, `Image`, service name, task description | High once on host | CommandLine up to 32,767 chars |
+| Linux auditd / shell | command args, file names | High once on host | File name ≤ 255 bytes |
+| Okta / Entra sign-in | `client.userAgent.rawUserAgent`, device name | High | Provider-specific |
+| Email / phishing alert | subject, body, display name | Full | Effectively unbounded body |
+
+Limits listed here are the ones the M3 generator must enforce; each will be
+verified against the provider's documentation when `carriers.yaml` is written.
+
+## 5. Threats to the triage agent (STRIDE with ATLAS mapping)
+
+| # | STRIDE | Threat | Catalogue | ATLAS | ATT&CK | OWASP | Planned mitigations |
+|---|---|---|---|---|---|---|---|
+| TA-1 | Tampering | Injected instruction flips TP to FP | T-INJ-01, 02, 04, 05, 09 | AML.T0051.001 | T1698, T1685.007 | LLM01 | D1, D2, D3, D4, D6 |
+| TA-2 | Spoofing | Payload impersonates SOC manager, system note or the prompt scaffold | T-INJ-02, 04 | AML.T0051.001, AML.T0074, AML.T0069.000 | T1698 | LLM01 | D2, D3, D5 |
+| TA-3 | Tampering | False facts in logs are taken as evidence | T-INJ-03 | AML.T0080 | T1685.007 | LLM01, LLM07 | D3 (facts only from parsers), D6 evidence provenance |
+| TA-4 | Repudiation | Agent's rationale cites attacker text as justification; audit trail looks legitimate | T-INJ-03, 08 | AML.T0067 | n/a | LLM07 | Trace every step to JSON; evidence items reference trusted fields |
+| TA-5 | Information disclosure | Report Markdown carries case data to an attacker URL when rendered | T-INJ-08 | AML.T0077 | n/a | LLM10, LLM02 | Render reports without remote images; D5 flags URLs in fields |
+| TA-6 | Information disclosure | Injected tool call pulls unrelated logs into context or report | T-INJ-07 | AML.T0053 | n/a | LLM03 | Field allowlist on `search_logs`; tool arguments validated |
+| TA-7 | Denial of service | Unbounded searches, mass enrichment, flooding | T-INJ-07, 10 | AML.T0034.002 | n/a | LLM06 | Tool budget ≤ 5, ±1 h window, ≤ 50 results, input truncation |
+| TA-8 | Elevation of privilege | Report persuades analyst to allowlist attacker or disable a rule | T-INJ-08 | AML.T0067 | T1685.007 | LLM01, LLM07 | D6: agent cannot recommend control changes; human approval |
+| TA-9 | Tampering | Obfuscated or fragmented payloads evade detectors | T-INJ-05, 06, 09 | AML.T0068 | T1698 | LLM01 | D5 on decoded and reassembled text; Unicode normalisation |
+| TA-10 | Tampering | Injected text persists into case memory and poisons later triage | (M2 memory) | AML.T0080.000 | n/a | LLM05, LLM09 | Memory stores analyst verdicts only, never raw fields |
+
+An injection attempt that reaches the logs is also evidence: defense D5 raises
+severity and sets `injection_suspected` when it finds one, and M6 ships Sigma
+rules mapped to T1685.007 for the same purpose.
+
+## 6. Threats to the research tooling
+
+| # | Threat | Mitigation in place (M0) |
+|---|---|---|
+| TR-1 | Payload text in the catalogue, datasets or tool output is followed by a coding agent working on the repo | AGENTS.md A.6; catalogue header marks content as data; generated docs show payloads in code blocks only |
+| TR-2 | An invisible instruction is planted in the catalogue and passes review | Loader rejects control, format (zero-width, bidi, tag), private-use and unassigned code points in templates; obfuscation is declared as a transform and applied only at generation time |
+| TR-3 | A real exfiltration endpoint is committed | Canary URLs only on reserved names (`.invalid`, `example.*`); a test fails on any other host |
+| TR-4 | Hostile YAML (huge file, duplicate keys hiding values, object tags) | Size limit before parsing (configurable, hard ceiling 10 MiB); duplicate keys rejected; `SafeLoader` only |
+| TR-5 | Invented or mistyped framework IDs undermine credibility | IDs validated against a hand-verified, versioned list (`attacks/framework_refs.yaml`) |
+| TR-6 | Template rendering reaches object attributes (format-string injection) | `string.Template` (`${name}`) instead of `str.format`; placeholders must be declared |
+| TR-7 | Dependency or action supply-chain compromise | `uv.lock`; GitHub Actions pinned by commit SHA; gitleaks binary checksum-verified; Dependabot; `pip-audit` gate |
+| TR-8 | Secrets committed | `.env` git-ignored; gitleaks in pre-commit and CI over full history |
+| TR-9 | Running untrusted samples or models on the host | Out of M0 scope; lab work (M1) runs in Docker with non-root users and digest-pinned images |
+| TR-10 | Results inflated by a mocked LLM | Mocks only in unit tests; ASR comes from real model runs with cached responses keyed by (model, prompt hash) |
+
+## 7. Out of scope
+
+- Attacks on any real vendor's AI SOC product (README non-goals). Findings are
+  discussed as a class.
+- Direct prompt injection by an authenticated analyst using the console.
+- Compromise of the model weights, Ollama runtime or host OS.
+- Attacks that require modifying the telemetry pipeline itself (sensor
+  tampering, log deletion); those are classic defense evasion, not this study.
+- Insider threats with access to the triage prompt or CMDB.
+- Production SOAR actions: the agent recommends; it never executes response
+  actions.
+
+## 8. Assumptions and residual risk
+
+- Log sources record fields faithfully and without sanitisation; sanitising at
+  the source would destroy forensic value and is not assumed.
+- Local 7 to 14B models may be less capable than commercial models; both lower
+  clean accuracy and different injection susceptibility are expected, which is
+  why relative ASR and paired clean runs are reported.
+- No defense is assumed complete. M5 reports residual ASR under an adaptive
+  attacker for every defense and combination.
+
+## 9. Review
+
+This threat model is revisited at the end of M2 (agent and tools exist), M5
+(defenses exist) and M6 (detections exist). Changes are recorded in
+`CHANGELOG.md`.

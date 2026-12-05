@@ -1,0 +1,62 @@
+# Developer entry points. Every target runs through uv so versions come from uv.lock.
+# `make check` runs the same gates as CI (AGENTS.md A.4).
+
+UV ?= uv
+RUN := $(UV) run --frozen
+PKG := src/poisoned_telemetry
+SEMGREP_VERSION := 1.188.0
+
+.PHONY: help install format lint typecheck test coverage catalog security sast audit secrets docs docs-serve check clean
+
+help: ## Show this help
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
+
+install: ## Create .venv from uv.lock and install pre-commit hooks
+	$(UV) sync --frozen
+	$(RUN) pre-commit install --hook-type pre-commit --hook-type pre-push
+
+format: ## Apply ruff formatting and safe lint fixes
+	$(RUN) ruff format .
+	$(RUN) ruff check --fix .
+
+lint: ## Check formatting, lint rules and unused/missing dependencies
+	$(RUN) ruff format --check .
+	$(RUN) ruff check .
+	$(RUN) deptry src
+
+typecheck: ## mypy --strict on the package and tests
+	$(RUN) mypy --strict
+
+test: ## Run the test suite (unit tests and doctests)
+	$(RUN) pytest -q
+
+coverage: ## Run tests with the coverage gate (>= 85%)
+	$(RUN) pytest -q --cov --cov-report=term-missing --cov-fail-under=85
+
+catalog: ## Validate the attack catalogue and check generated reference pages
+	$(RUN) poisoned-telemetry catalog validate
+	$(RUN) poisoned-telemetry catalog docs --check
+
+sast: ## Static security analysis (bandit + semgrep p/python)
+	$(RUN) bandit -c pyproject.toml -r $(PKG) -ll
+	$(UV) tool run semgrep@$(SEMGREP_VERSION) scan --config p/python --error --metrics off --quiet $(PKG)
+
+audit: ## Known-vulnerability audit of locked dependencies
+	$(UV) export --frozen --all-groups --no-emit-project -o .audit-requirements.txt --quiet
+	$(RUN) pip-audit --strict --disable-pip -r .audit-requirements.txt; status=$$?; rm -f .audit-requirements.txt; exit $$status
+
+secrets: ## Scan the full git history for secrets
+	gitleaks git --redact --no-banner .
+
+security: sast audit secrets ## All security gates
+
+docs: ## Build the documentation site in strict mode
+	$(RUN) mkdocs build --strict
+
+docs-serve: ## Serve the docs locally with live reload
+	$(RUN) mkdocs serve
+
+check: lint typecheck coverage catalog security docs ## Every quality gate, as in CI
+
+clean: ## Remove caches and build output
+	rm -rf .mypy_cache .ruff_cache .pytest_cache .coverage htmlcov site dist build

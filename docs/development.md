@@ -1,0 +1,93 @@
+# Development
+
+## Setup
+
+```bash
+uv sync --frozen
+make install        # pre-commit and pre-push hooks
+make help           # list targets
+```
+
+Python tools always run through `uv run --frozen`, so versions come from
+`uv.lock`. After changing dependencies in `pyproject.toml`, run `uv lock` and
+commit both files; the `uv-lock` hook and CI fail on a stale lockfile.
+
+## Quality gates
+
+`make check` runs the same gates as CI (AGENTS.md A.4):
+
+| Target | Runs | Bar |
+|---|---|---|
+| `make lint` | `ruff format --check`, `ruff check`, `deptry src` | clean |
+| `make typecheck` | `mypy --strict` over `src/` and `tests/` | 0 errors |
+| `make coverage` | `pytest` (unit tests and doctests) with branch coverage | 100% pass, ≥ 85% |
+| `make catalog` | `catalog validate`, `catalog docs --check` | OK |
+| `make sast` | `bandit -ll`, `semgrep --config p/python --error` | 0 findings |
+| `make audit` | `pip-audit --strict` over the hashed export of every dependency group | 0 known vulnerabilities |
+| `make secrets` | `gitleaks git` over the full history | 0 findings |
+| `make docs` | `mkdocs build --strict` | 0 warnings |
+
+Hooks: pre-commit runs formatting, linting, mypy, bandit, gitleaks, the
+catalogue checks and the lockfile check on every commit; pytest with coverage
+and the strict docs build run on push.
+
+Without network access to semgrep.dev, run the same rules from a checkout of
+[semgrep/semgrep-rules](https://github.com/semgrep/semgrep-rules):
+`uv tool run semgrep@1.188.0 scan --config <checkout>/python --error src/poisoned_telemetry`.
+
+## Writing code
+
+- Read AGENTS.md first. No suppressions without a justification comment and a
+  linked issue; no TODOs, stubs or placeholder code.
+- Keep pure logic separate from I/O (see `attacks/docgen.py`: rendering is pure,
+  writing is separate). Inject clients and paths so tests need no network.
+- Each module defines its own exception type and raises it with a message that
+  names the file and field.
+- Use `logging` for diagnostics; stdout is for command results.
+- Public functions and classes need Google-style docstrings; doctest examples
+  run as tests.
+
+## Adding an attack technique or template
+
+1. Add the technique to `attacks/catalog.yaml` in ID order, or a template under
+   an existing technique with the next `T-INJ-NN.MM` ID.
+2. Write template text in plain visible characters. If the payload should be
+   encoded or hidden, add a `transforms` entry instead of encoding it yourself.
+3. Use `${placeholder}` for per-alert values and declare any new placeholder,
+   with a defanged example, under `placeholders`.
+4. Map it to ATLAS, ATT&CK and OWASP using IDs from
+   `attacks/framework_refs.yaml` (see below if you need a new one).
+5. Bump `catalog_version` (minor for new content, patch for wording fixes).
+6. Run `uv run poisoned-telemetry catalog docs`, add the page to `mkdocs.yml`
+   if it is a new technique, and update `CHANGELOG.md`.
+7. Run `make check`.
+
+## Updating framework mappings
+
+`attacks/framework_refs.yaml` is the only place framework IDs come from.
+
+1. Check the identifier and its official name in the current release:
+   ATLAS data in [mitre-atlas/atlas-data](https://github.com/mitre-atlas/atlas-data),
+   ATT&CK technique pages on [attack.mitre.org](https://attack.mitre.org/),
+   OWASP on [genai.owasp.org](https://genai.owasp.org/).
+2. Add it with its exact name. If the release changed, update `version`,
+   `source` and `checked` for that framework, update `frameworks` in the
+   catalogue to match, and re-verify every existing ID.
+3. Record a version change in an ADR (see [ADR 0006](decisions/0006-framework-versions.md)).
+
+## Adding a dependency
+
+Add it with `uv add <package>` (or `uv add --dev`), check its licence and
+maintenance status, run `make audit`, and record non-trivial choices in an ADR.
+`deptry` fails the build on unused or undeclared dependencies.
+
+## Publishing the docs
+
+The `Publish docs` workflow is manual. Enable GitHub Pages first
+(Settings > Pages > Source: GitHub Actions), then run the workflow from the
+Actions tab.
+
+## Releases
+
+Versions follow SemVer. Update `version` in `pyproject.toml`, move the
+`Unreleased` section of `CHANGELOG.md` under the new version, and tag `vX.Y.Z`.

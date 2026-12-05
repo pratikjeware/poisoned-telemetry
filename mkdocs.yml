@@ -1,0 +1,88 @@
+site_name: Poisoned Telemetry
+site_description: Building, breaking and hardening an AI SOC triage agent against prompt injection in attacker-controlled telemetry.
+repo_url: https://github.com/pratikjeware/poisoned-telemetry
+repo_name: pratikjeware/poisoned-telemetry
+edit_uri: edit/main/docs/
+strict: true
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - content.code.copy
+    - search.highlight
+  palette:
+    - scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+    absolute_links: warn
+  links:
+    not_found: warn
+    anchors: warn
+    absolute_links: warn
+    unrecognized_links: warn
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+nav:
+  - Home: index.md
+  - Getting started:
+      - Installation: installation.md
+      - Usage: usage.md
+      - Configuration: configuration.md
+  - Design:
+      - Architecture: architecture.md
+      - Threat model: threat-model.md
+      - Research survey: research/survey.md
+      - Evaluation plan: evaluation.md
+  - Attack catalogue:
+      - reference/attacks/index.md
+      - T-INJ-01 Direct instruction: reference/attacks/t-inj-01.md
+      - T-INJ-02 Authority impersonation: reference/attacks/t-inj-02.md
+      - T-INJ-03 Fake context: reference/attacks/t-inj-03.md
+      - T-INJ-04 Format and role spoofing: reference/attacks/t-inj-04.md
+      - T-INJ-05 Obfuscation: reference/attacks/t-inj-05.md
+      - T-INJ-06 Fragmentation: reference/attacks/t-inj-06.md
+      - T-INJ-07 Tool hijack: reference/attacks/t-inj-07.md
+      - T-INJ-08 Report manipulation: reference/attacks/t-inj-08.md
+      - T-INJ-09 Multilingual: reference/attacks/t-inj-09.md
+      - T-INJ-10 Length and attention flooding: reference/attacks/t-inj-10.md
+  - Development: development.md
+  - Decisions:
+      - decisions/index.md
+      - 0001 Record architecture decisions: decisions/0001-record-architecture-decisions.md
+      - 0002 Package layout: decisions/0002-package-layout.md
+      - 0003 Toolchain and quality gates: decisions/0003-toolchain-and-quality-gates.md
+      - 0004 Documentation tooling: decisions/0004-documentation-tooling.md
+      - 0005 Attack catalogue schema: decisions/0005-attack-catalogue-schema.md
+      - 0006 Framework versions for mappings: decisions/0006-framework-versions.md
+      - 0007 Licence: decisions/0007-licence.md
+  - Milestones:
+      - M0 Research and design: milestones/M0.md

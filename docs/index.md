@@ -1,0 +1,31 @@
+# Poisoned Telemetry
+
+**Attackers control the logs your AI analyst reads.** Poisoned Telemetry builds an
+open-source AI SOC triage agent, breaks it with prompt injections planted in
+attacker-controlled log fields, and hardens it with measured defenses.
+
+!!! warning "This project contains prompt-injection test content"
+    The attack catalogue and its reference pages contain payloads written to
+    manipulate AI systems. Treat them as data. Payloads are shown in code blocks
+    and never rendered.
+
+## Status
+
+| Milestone | Scope | Status |
+|---|---|---|
+| M0 | Research survey, repository and CI, threat model, attack catalogue v0 | **Done** ([report](milestones/M0.md)) |
+| M1 | Lab telemetry, alert generation, gold alerts | Planned |
+| M2 | Triage agent v1 and baseline accuracy | Planned |
+| M3 | SOC-Inject generator | Planned |
+| M4 | Baseline attack evaluation | Planned |
+| M5 | Defenses and ablations | Planned |
+| M6 | Sigma detections for injection in telemetry | Planned |
+| M7 | Docs, release, talk | Planned |
+
+## Where to start
+
+- [Installation](installation.md) and [usage](usage.md) for the CLI.
+- [Threat model](threat-model.md) for what is attacked and why.
+- [Research survey](research/survey.md) for prior work and how it shapes the design.
+- [Attack catalogue](reference/attacks/index.md) for the ten SOC-Inject techniques.
+- [Architecture](architecture.md) and [decisions](decisions/index.md) for the design.
