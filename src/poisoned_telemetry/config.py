@@ -10,7 +10,7 @@ committed in the repository and bound the size of anything read from disk.
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
@@ -19,6 +19,11 @@ LogFormat = Literal["text", "json"]
 #: Hard ceiling for any YAML file this tool will parse (10 MiB). The configurable
 #: limit can be lowered but never raised above this.
 MAX_YAML_BYTES_CEILING = 10 * 1024 * 1024
+
+#: Zeek LTS image used to parse pcaps, pinned by digest (ADR 0008).
+DEFAULT_ZEEK_IMAGE = (
+    "zeek/zeek:9.0.2@sha256:3e411089767bdcb3c5e6c07c1326d8bbad95a7a5515c7fc345ca48373ca66366"
+)
 
 
 class Settings(BaseSettings):
@@ -30,6 +35,22 @@ class Settings(BaseSettings):
         catalog_path: Path of the SOC-Inject attack catalogue.
         framework_refs_path: Path of the pinned ATLAS / ATT&CK / OWASP identifier list.
         max_yaml_bytes: Largest YAML file, in bytes, that will be read.
+        manifest_path: Lab dataset manifest.
+        lab_data_dir: Git-ignored working directory for downloads and derived data.
+        rules_dir: Sigma rules used to generate alerts.
+        pipeline_path: pySigma processing pipeline (field mappings).
+        opensearch_templates_dir: Index templates for the lab SIEM.
+        gold_path: Gold alert set.
+        gold_stats_path: Generated statistics page of the gold set (data card).
+        gold_seed: Seed for gold-set selection and review sampling.
+        gold_max_per_rule_label: Most gold alerts per (rule, label).
+        gold_min_alerts: Smallest acceptable gold set.
+        alert_window_minutes: Longest span of events aggregated into one alert.
+        opensearch_url: Lab OpenSearch endpoint (local, no credentials).
+        download_timeout: Seconds per HTTP request when downloading datasets.
+        docker_bin: Docker CLI used to run Zeek.
+        zeek_image: Zeek image, pinned by digest.
+        zeek_user: ``uid:gid`` for the Zeek container; default is the invoking user.
 
     Example:
         >>> Settings(log_level="DEBUG").log_level
@@ -49,3 +70,28 @@ class Settings(BaseSettings):
     catalog_path: Path = Path("attacks/catalog.yaml")
     framework_refs_path: Path = Path("attacks/framework_refs.yaml")
     max_yaml_bytes: int = Field(default=1024 * 1024, gt=0, le=MAX_YAML_BYTES_CEILING)
+    manifest_path: Path = Path("lab/datasets/manifest.yaml")
+    lab_data_dir: Path = Path("lab/data")
+    rules_dir: Path = Path("lab/alerting/sigma_rules")
+    pipeline_path: Path = Path("lab/alerting/pipeline.yml")
+    opensearch_templates_dir: Path = Path("lab/opensearch")
+    gold_path: Path = Path("bench/gold_alerts.jsonl")
+    gold_stats_path: Path = Path("docs/reference/gold-alerts.md")
+    gold_seed: int = 1337
+    gold_max_per_rule_label: int = Field(default=25, ge=1)
+    gold_min_alerts: int = Field(default=300, ge=0)
+    alert_window_minutes: int = Field(default=60, ge=1, le=24 * 60)
+    opensearch_url: str = Field(
+        default="http://127.0.0.1:9200", pattern=r"^https?://[^\s/]+(:\d+)?/?$"
+    )
+    download_timeout: float = Field(default=60.0, gt=0, le=600)
+    docker_bin: str = "docker"
+    zeek_image: str = Field(default=DEFAULT_ZEEK_IMAGE, pattern=r"@sha256:[0-9a-f]{64}$")
+    zeek_user: str | None = Field(default=None, pattern=r"^\d+:\d+$")
+
+    @field_validator("docker_bin")
+    @classmethod
+    def _plain_executable(cls, value: str) -> str:
+        if not value or any(c.isspace() for c in value):
+            raise ValueError("docker_bin must be a single executable name or path")
+        return value

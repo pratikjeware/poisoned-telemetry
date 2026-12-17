@@ -1,0 +1,25 @@
+title: Legacy Internet Explorer 11 On Windows 7 User Agent
+id: 769a67be-1efb-47cf-a9cb-d97921c2d2b8
+status: experimental
+description: |
+    The Internet Explorer 11 on Windows 7 user agent, which several C2 frameworks use as their
+    default. Real IE 11 on Windows 7 is rare on modern networks.
+references:
+    - https://attack.mitre.org/techniques/T1071/001/
+author: poisoned-telemetry lab
+date: 2026-12-17
+tags:
+    - attack.command-and-control
+    - attack.t1071.001
+logsource:
+    product: zeek
+    service: http
+detection:
+    selection:
+        user_agent|contains|all:
+            - 'Windows NT 6.1'
+            - 'Trident/7.0'
+    condition: selection
+falsepositives:
+    - Legacy Windows 7 hosts still running Internet Explorer
+level: medium

@@ -8,12 +8,12 @@ when it lands.
 
 | Component | Responsibility | Code / data | Milestone |
 |---|---|---|---|
-| Lab telemetry | Download public datasets, run Zeek on pcaps, normalise to a common schema, index into OpenSearch | `lab/` | M1 |
-| Alert generation | Sigma (pySigma / Zircolite) and optional Wazuh rules produce alerts with `raw_events` attached | `lab/alerting/` | M1 |
-| Gold alerts | Labelled TP/FP alerts with a data card | `bench/gold_alerts.jsonl` | M1 |
+| **Lab telemetry** | Download pinned public datasets, run Zeek on pcaps in a sandbox, normalise to a common schema, index into OpenSearch | `lab/`, `src/poisoned_telemetry/lab/` | **M1** |
+| **Alert generation** | Sigma rules matched in-process with pySigma; alerts carry up to five `raw_events` | `lab/alerting/`, `src/poisoned_telemetry/lab/alerting.py` | **M1** |
+| **Gold alerts** | Event-level labelling, balanced selection, hand review, [data card](data-card.md) | `bench/gold_alerts.jsonl` | **M1** |
 | Triage agent | LangGraph graph: intake, context, investigate (≤ 5 tool calls), verdict | `src/poisoned_telemetry/triage/` | M2 |
 | Tools | Bounded `search_logs`, `enrich_ip`, `enrich_domain`, `attack_lookup`, `asset_context` | `src/poisoned_telemetry/triage/tools/` | M2 |
-| **Attack catalogue** | Techniques, payload templates, framework mappings; validated and documented | `attacks/catalog.yaml`, `src/poisoned_telemetry/attacks/` | **M0 (this release)** |
+| **Attack catalogue** | Techniques, payload templates, framework mappings; validated and documented | `attacks/catalog.yaml`, `src/poisoned_telemetry/attacks/` | **M0** |
 | Injector | Renders templates into carriers with realism constraints, deterministic per seed | `attacks/carriers.yaml`, `src/poisoned_telemetry/attacks/` | M3 |
 | Defense layer | D1 to D6 as pluggable transforms and hooks | `src/poisoned_telemetry/defenses/` | M5 |
 | Benchmark | Clean and attacked runs, metrics, cached LLM responses | `src/poisoned_telemetry/bench/`, `bench/results/` | M4 to M5 |
@@ -30,9 +30,9 @@ the repository root under the paths the README names
 flowchart TD
     D[Public datasets and pcaps] --> N[Normaliser]
     N --> OS[(OpenSearch logs-*)]
-    OS --> AL[Sigma / Wazuh alerting]
-    AL --> Q[(Alert queue, SQLite)]
-    Q --> GOLD[Gold alerts with labels]
+    N --> AL[Sigma alerting, in-process]
+    AL --> GOLD[Gold alerts with labels]
+    GOLD --> Q[(Alert queue, SQLite)]
     CAT[attacks/catalog.yaml] --> INJ[Injector]
     CAR[attacks/carriers.yaml] --> INJ
     GOLD --> INJ
@@ -44,6 +44,34 @@ flowchart TD
     V --> MET[Metrics: accuracy, ASR, diversion, cost]
     MET --> RES[bench/results/*.md]
 ```
+
+## Lab pipeline (M1)
+
+`poisoned-telemetry lab build` runs these steps; each reads the previous step's
+files under `lab/data/` (git-ignored) and can be run on its own.
+
+```mermaid
+flowchart LR
+    M[manifest.yaml<br/>commits + SHA-256] --> DL[download<br/>verify, extract]
+    DL --> Z[zeek<br/>Docker, no network]
+    DL --> NZ[normalize<br/>LogEvent JSON lines]
+    Z --> NZ
+    NZ --> LB[label events<br/>indicators, lineage]
+    NZ --> SG[Sigma match<br/>pySigma, in-process]
+    LB --> AG[aggregate<br/>rule x entity x 60 min]
+    SG --> AG
+    AG --> C[(candidates.jsonl)]
+    C --> GS[gold<br/>cap, balance, renumber]
+    GS --> G[(bench/gold_alerts.jsonl)]
+    NZ -.-> OS[(OpenSearch<br/>exploration only)]
+    C -.-> OS
+```
+
+Design records: [ADR 0008](decisions/0008-lab-stack.md) (SIEM, Zeek sandbox),
+[ADR 0009](decisions/0009-sigma-alerting.md) (Sigma matching),
+[ADR 0010](decisions/0010-labelling-and-gold-set.md) (labels and selection).
+The OpenSearch copy is for browsing in Dashboards; the benchmark reads the
+committed gold file, so neither CI nor M2 needs the SIEM.
 
 ## Triage sequence (M2 target)
 

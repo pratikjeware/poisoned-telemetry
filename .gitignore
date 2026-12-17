@@ -27,3 +27,6 @@ site/
 .DS_Store
 .mkdocs-precommit-site/
 .audit-requirements.txt
+
+# Lab working directory (downloads, Zeek logs, normalised events); re-created by `make lab-build`
+lab/data/

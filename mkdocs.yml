@@ -62,6 +62,9 @@ nav:
       - Threat model: threat-model.md
       - Research survey: research/survey.md
       - Evaluation plan: evaluation.md
+  - Gold alerts:
+      - Data card: data-card.md
+      - Statistics: reference/gold-alerts.md
   - Attack catalogue:
       - reference/attacks/index.md
       - T-INJ-01 Direct instruction: reference/attacks/t-inj-01.md
@@ -84,5 +87,9 @@ nav:
       - 0005 Attack catalogue schema: decisions/0005-attack-catalogue-schema.md
       - 0006 Framework versions for mappings: decisions/0006-framework-versions.md
       - 0007 Licence: decisions/0007-licence.md
+      - 0008 Lab stack: decisions/0008-lab-stack.md
+      - 0009 Sigma alerting: decisions/0009-sigma-alerting.md
+      - 0010 Labelling and gold set: decisions/0010-labelling-and-gold-set.md
   - Milestones:
       - M0 Research and design: milestones/M0.md
+      - M1 Lab telemetry and gold alerts: milestones/M1.md

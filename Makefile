@@ -6,7 +6,8 @@ RUN := $(UV) run --frozen
 PKG := src/poisoned_telemetry
 SEMGREP_VERSION := 1.188.0
 
-.PHONY: help install format lint typecheck test coverage catalog security sast audit secrets docs docs-serve check clean
+.PHONY: help install format lint typecheck test coverage catalog security sast audit secrets docs docs-serve check clean \
+	lab-up lab-down lab-build lab-index gold-check
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -57,6 +58,21 @@ docs-serve: ## Serve the docs locally with live reload
 	$(RUN) mkdocs serve
 
 check: lint typecheck coverage catalog security docs ## Every quality gate, as in CI
+
+lab-up: ## Start the lab OpenSearch and Dashboards (127.0.0.1 only)
+	docker compose up -d
+
+lab-down: ## Stop the lab SIEM (data volume is kept)
+	docker compose down
+
+lab-build: ## Download datasets, run Zeek, normalise, alert and select the gold set
+	$(RUN) poisoned-telemetry lab build
+
+lab-index: ## Index normalised events and alerts into the running lab SIEM
+	$(RUN) poisoned-telemetry lab index
+
+gold-check: ## Fail if the committed gold set or its statistics page is stale (needs lab-build data)
+	$(RUN) poisoned-telemetry lab gold --check
 
 clean: ## Remove caches and build output
 	rm -rf .mypy_cache .ruff_cache .pytest_cache .coverage htmlcov site dist build

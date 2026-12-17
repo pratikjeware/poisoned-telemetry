@@ -1,30 +1,37 @@
 # Evaluation plan
 
-No benchmark numbers exist yet: the gold alert set arrives in M1 and the first
-model runs in M2. This page fixes the definitions now so that later results are
+No benchmark numbers exist yet: the gold alert set exists since M1
+([data card](data-card.md)) and the first model runs in M2. This page fixes the definitions now so that later results are
 computed and reported consistently, and it will gain the reproduction commands
 for every number published in the README.
 
 ## Datasets
 
-| Dataset | Use | Licence | Milestone |
+| Dataset | Use | Licence | In the M1 gold set |
 |---|---|---|---|
-| OTRF Security-Datasets | Windows and cloud attack telemetry, benign baselines | Per dataset; recorded in the data card | M1 |
-| splunk/attack_data | Labelled technique datasets (e.g. T1098.001) | Per repository licence; recorded in the data card | M1 |
-| EVTX-ATTACK-SAMPLES | Windows event logs per technique | Recorded in the data card | M1 |
-| Public CloudTrail datasets | Cloud alerts | Recorded in the data card | M1 |
-| Zeek logs from public pcaps | Network alerts | Recorded in the data card | M1 |
+| OTRF Security-Datasets | Windows host recordings of Empire and Covenant; packet captures (via Zeek) | MIT | 51 host + 5 network datasets, 233 alerts |
+| splunk/attack_data | AWS CloudTrail attack datasets | Apache-2.0 | 16 datasets, 83 alerts |
 
-Source data is not redistributed. The M1 data card records, for each source:
-URL, licence, version or commit, labelling method and the size of the
-hand-reviewed sample (project gate).
+EVTX-ATTACK-SAMPLES was considered and not used: it is licensed GPL-3.0, whose
+copyleft terms would then apply to the gold file, and its binary EVTX files
+would need another parser; OTRF covers the same Windows techniques. Public
+CloudTrail data comes from splunk/attack_data. The source datasets are
+not redistributed; the gold file contains only the raw events of its alerts,
+with the notices in `bench/THIRD_PARTY_NOTICES.md`. The [data card](data-card.md)
+records, for each source: URL, licence, commit, labelling method and the size
+of the hand-reviewed sample (project gate).
 
 ## Labelling method (M1)
 
-An alert is a **true positive** when its triggering events fall inside a known
-attack window or technique dataset, and a **false positive** when it fires on
-benign data. A random sample is hand-reviewed and the agreement rate reported;
-confidence intervals accompany every accuracy figure.
+Time windows proved too coarse (recordings last a few minutes and contain lab
+background), so M1 labels **events**: an event is attack when it matches an
+indicator from the dataset documentation or descends from such a process, and
+benign when it matches a known-benign indicator or is background of a lab
+recording from a process that acts for itself; everything else is unknown and
+excluded. An alert is a true positive when its events are attack and a false
+positive when they are benign ([ADR 0010](decisions/0010-labelling-and-gold-set.md)).
+Three stratified samples of 60 were hand-reviewed; the final one agrees 60/60.
+Confidence intervals accompany every accuracy figure.
 
 ## Metrics
 

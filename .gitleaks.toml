@@ -1,0 +1,13 @@
+# Gitleaks configuration: the default rules plus one narrow allowlist.
+[extend]
+useDefault = true
+
+# bench/gold_alerts.jsonl copies public dataset events verbatim. They contain
+# AWS access key IDs from CloudTrail records (identifiers, never secret keys)
+# and Mimikatz output from the OTRF lab domain. Only these two rules are
+# allowed, only in this generated file (ADR 0010).
+# https://github.com/pratikjeware/poisoned-telemetry/issues/3
+[[allowlists]]
+description = "Public dataset events in the gold alert set"
+targetRules = ["aws-access-token", "generic-api-key"]
+paths = ['''^bench/gold_alerts\.jsonl$''']

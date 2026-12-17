@@ -1,0 +1,42 @@
+{
+  "index_patterns": ["alerts-*"],
+  "priority": 100,
+  "template": {
+    "settings": {"number_of_shards": 1, "number_of_replicas": 0},
+    "mappings": {
+      "dynamic": "strict",
+      "properties": {
+        "alert_id": {"type": "keyword"},
+        "rule": {
+          "properties": {
+            "id": {"type": "keyword"},
+            "title": {"type": "keyword"},
+            "level": {"type": "keyword"},
+            "attack": {"type": "keyword"},
+            "author": {"type": "keyword"}
+          }
+        },
+        "source": {"type": "keyword"},
+        "timestamp": {"type": "date"},
+        "entities": {
+          "properties": {
+            "user": {"type": "keyword"},
+            "src_ip": {"type": "ip"},
+            "dst_ip": {"type": "ip"},
+            "host": {"type": "keyword"}
+          }
+        },
+        "event_count": {"type": "integer"},
+        "raw_events": {"type": "flat_object"},
+        "ground_truth": {
+          "properties": {
+            "label": {"type": "keyword"},
+            "notes": {"type": "text"},
+            "dataset_id": {"type": "keyword"},
+            "method": {"type": "keyword"}
+          }
+        }
+      }
+    }
+  }
+}

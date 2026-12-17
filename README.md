@@ -12,8 +12,10 @@
 
 ## Status
 
-**M0 (research and design) is complete** ([milestone report](docs/milestones/M0.md)). What exists today:
+**M0 (research and design) and M1 (lab telemetry and gold alerts) are complete** ([M0 report](docs/milestones/M0.md), [M1 report](docs/milestones/M1.md)). What exists today:
 
+- **Gold alert set** ([`bench/gold_alerts.jsonl`](bench/gold_alerts.jsonl), [data card](docs/data-card.md)): 316 alerts, 158 true and 158 false positives, from 72 pinned public datasets (OTRF, splunk/attack_data) across Sysmon, Security, PowerShell, CloudTrail and Zeek, raised by 98 Sigma rules; labelled per event from documented indicators and process lineage, hand-reviewed in three rounds.
+- **Lab pipeline:** `poisoned-telemetry lab download | zeek | normalize | alerts | gold | index`, with Zeek sandboxed in Docker and an OpenSearch + Dashboards SIEM bound to localhost (`docker compose up -d`).
 - **SOC-Inject attack catalogue v0** ([`attacks/catalog.yaml`](attacks/catalog.yaml)): 10 techniques, 32 payload templates, all five attack goals, mapped to MITRE ATLAS 2026.07, MITRE ATT&CK v20.1 (T1698, T1685.007) and the OWASP Top 10 for LLM Applications 2026.
 - **Validation and docs tooling:** `poisoned-telemetry catalog validate | list | docs`.
 - **Design docs:** [threat model](docs/threat-model.md), [architecture](docs/architecture.md), [research survey](docs/research/survey.md), [evaluation plan](docs/evaluation.md), [ADRs](docs/decisions/index.md).
@@ -33,6 +35,15 @@ uv run poisoned-telemetry catalog validate   # OK: catalogue 0.1.0, 10 technique
 uv run poisoned-telemetry catalog list
 make check                                   # every quality gate, as in CI (needs gitleaks for `make secrets`)
 uv run mkdocs serve                          # browse the docs at http://127.0.0.1:8000
+```
+
+Rebuild the lab and the gold set (needs Docker; downloads about 40 MB):
+
+```bash
+make lab-up       # OpenSearch on 127.0.0.1:9200, Dashboards on 127.0.0.1:5601
+make lab-build    # download, Zeek, normalise, Sigma alerts, gold set
+make gold-check   # OK: gold set and statistics page are up to date (316 alerts)
+make lab-index    # browse events and alerts in Dashboards
 ```
 
 More: [installation](docs/installation.md), [usage](docs/usage.md), [configuration](docs/configuration.md), [development](docs/development.md).
@@ -283,14 +294,14 @@ Key insight to highlight in the talk: **D5 turns the attack into a detection**. 
 ---
 
 ### M1 — Lab Telemetry & Alert Generation (Weeks 2–3)
-- [ ] `docker-compose.yml` with OpenSearch + Dashboards (Wazuh optional profile: it's heavier).
-- [ ] Download datasets per manifest; normalise to common log schema; index into OpenSearch.
-- [ ] Run Zeek over 3–5 public pcaps → index `conn`, `http`, `dns`, `ssl` logs.
-- [ ] Alert generation: curated Sigma rules (from SigmaHQ) → alerts with `raw_events` attached.
-- [ ] **Ground truth**: label each alert TP/FP (TP = event inside known attack window/technique dataset; FP = alert on benign data). Hand-review a sample.
-- [ ] Target: ≥ 300 gold alerts (≈ 50/50 TP/FP) across ≥ 6 sources.
+- [x] `docker-compose.yml` with OpenSearch + Dashboards (Wazuh not added: alerts come from Sigma in-process, [ADR 0009](docs/decisions/0009-sigma-alerting.md)).
+- [x] Download datasets per manifest; normalise to common log schema; index into OpenSearch.
+- [x] Run Zeek over 3–5 public pcaps → index `conn`, `http`, `dns`, `ssl` logs (5 pcaps, sandboxed, [ADR 0008](docs/decisions/0008-lab-stack.md)).
+- [x] Alert generation: curated Sigma rules (from SigmaHQ) → alerts with `raw_events` attached (136 SigmaHQ rules + 6 lab Zeek rules).
+- [x] **Ground truth**: label each alert TP/FP. Time windows proved too coarse, so labels are per event from documented indicators and process lineage ([ADR 0010](docs/decisions/0010-labelling-and-gold-set.md)). Hand-review a sample (three rounds of 60).
+- [x] Target: ≥ 300 gold alerts (≈ 50/50 TP/FP) across ≥ 6 sources (316 alerts, 158/158, 7 sources).
 
-**Acceptance:** `bench/gold_alerts.jsonl` with labels + data card (sources, licences, label method).
+**Acceptance:** `bench/gold_alerts.jsonl` with labels + data card (sources, licences, label method). Met: see [docs/milestones/M1.md](docs/milestones/M1.md) and the [data card](docs/data-card.md).
 
 ---
 
@@ -437,7 +448,7 @@ If you use this work, please cite the repository:
   author = {{poisoned-telemetry contributors}},
   year   = {2026},
   url    = {https://github.com/pratikjeware/poisoned-telemetry},
-  version = {0.1.0}
+  version = {0.2.0}
 }
 ```
 

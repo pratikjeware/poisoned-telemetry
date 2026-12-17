@@ -1,0 +1,32 @@
+{
+  "index_patterns": ["logs-*"],
+  "priority": 100,
+  "template": {
+    "settings": {"number_of_shards": 1, "number_of_replicas": 0},
+    "mappings": {
+      "dynamic": "strict",
+      "properties": {
+        "event_id": {"type": "keyword"},
+        "dataset_id": {"type": "keyword"},
+        "source": {"type": "keyword"},
+        "timestamp": {"type": "date"},
+        "logsources": {
+          "properties": {
+            "category": {"type": "keyword"},
+            "product": {"type": "keyword"},
+            "service": {"type": "keyword"}
+          }
+        },
+        "action": {"type": "keyword"},
+        "host": {"type": "keyword"},
+        "user": {"type": "keyword"},
+        "src_ip": {"type": "ip"},
+        "src_port": {"type": "integer"},
+        "dst_ip": {"type": "ip"},
+        "dst_port": {"type": "integer"},
+        "process": {"type": "keyword"},
+        "raw": {"type": "flat_object"}
+      }
+    }
+  }
+}

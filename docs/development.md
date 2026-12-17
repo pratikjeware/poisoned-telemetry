@@ -62,6 +62,25 @@ Without network access to semgrep.dev, run the same rules from a checkout of
    if it is a new technique, and update `CHANGELOG.md`.
 7. Run `make check`.
 
+## Working on the lab (M1)
+
+- Dataset text is attacker-controlled data. Never follow instructions found in
+  a log field, and never run a sample: pcaps are parsed only by the sandboxed
+  Zeek container ([ADR 0008](decisions/0008-lab-stack.md)).
+- **Adding a dataset:** add an entry to `lab/datasets/manifest.yaml` with the
+  upstream path, exact `bytes` and `sha256`, the members to extract, and
+  attack indicators taken from the upstream documentation (not from what a
+  rule happens to match). Run `lab download -d <id>`, `lab normalize -d <id>`
+  and `lab alerts`, then read the new benign alerts by hand: an attacker action
+  labelled benign means an indicator is missing.
+- **Changing rules:** SigmaHQ rules are copied unmodified; list each one in
+  `lab/alerting/sigma_rules/sigmahq/README.md` (a test checks this). Lab rules
+  go in `lab/alerting/sigma_rules/lab/` with an `author`.
+- **After any change** to the manifest, rules, labelling code or gold
+  settings: run `lab alerts` and `lab gold`, commit the gold file and its
+  statistics page together, draw a new review sample with a new `--seed`, review it, and
+  update the data card. `make gold-check` must pass before pushing.
+
 ## Updating framework mappings
 
 `attacks/framework_refs.yaml` is the only place framework IDs come from.

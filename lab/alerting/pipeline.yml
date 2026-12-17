@@ -1,0 +1,25 @@
+# pySigma processing pipeline for the lab (ADR 0009).
+#
+# Rules for the generic `proxy` log source use W3C extended log field names.
+# The lab's proxy-like source is Zeek http.log, so those names are mapped to
+# Zeek's. Zeek-specific rules (product: zeek) already use Zeek names and are
+# not touched. Fields without a Zeek equivalent stay unmapped and never match.
+name: poisoned-telemetry lab field mappings
+priority: 20
+transformations:
+  - id: zeek_http_as_proxy
+    type: field_name_mapping
+    mapping:
+      c-uri: uri
+      c-useragent: user_agent
+      cs-host: host
+      cs-method: method
+      cs-referrer: referrer
+      sc-status: status_code
+      r-dns: host
+      dst_ip: id.resp_h
+      src_ip: id.orig_h
+      dst_port: id.resp_p
+    rule_conditions:
+      - type: logsource
+        category: proxy

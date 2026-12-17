@@ -1,0 +1,24 @@
+title: Random-Looking Single-Label DNS Lookup
+id: bc9dfa66-2754-4a0d-b974-5eab028b5459
+status: experimental
+description: |
+    A lookup of a single lowercase label of 7 to 15 letters (optionally with the .local suffix),
+    as produced by domain-generation algorithms. Chromium-based browsers make the same kind of
+    lookups at start-up to detect DNS hijacking, so this hunting rule is noisy by design.
+references:
+    - https://attack.mitre.org/techniques/T1568/002/
+author: poisoned-telemetry lab
+date: 2026-12-17
+tags:
+    - attack.command-and-control
+    - attack.t1568.002
+logsource:
+    product: zeek
+    service: dns
+detection:
+    selection:
+        query|re: '^[a-z]{7,15}(\.local)?$'
+    condition: selection
+falsepositives:
+    - Chromium start-up DNS-hijacking probes
+level: low

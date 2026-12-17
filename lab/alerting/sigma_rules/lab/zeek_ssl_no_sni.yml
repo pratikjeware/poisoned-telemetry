@@ -1,0 +1,21 @@
+title: TLS Session Without Server Name Indication
+id: 6ecd99b5-9bf1-451f-b508-a2415f835dce
+status: experimental
+description: A TLS session in which the client sent no SNI, typical of tools that connect to an IP address directly.
+references:
+    - https://attack.mitre.org/techniques/T1573/002/
+author: poisoned-telemetry lab
+date: 2026-12-17
+tags:
+    - attack.command-and-control
+    - attack.t1573.002
+logsource:
+    product: zeek
+    service: ssl
+detection:
+    selection:
+        server_name: null
+    condition: selection
+falsepositives:
+    - Legacy clients and some update services
+level: low

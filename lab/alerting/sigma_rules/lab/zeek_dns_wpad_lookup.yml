@@ -1,0 +1,23 @@
+title: WPAD Proxy Auto-Discovery Lookup
+id: bb0c1c98-b6d2-4f89-9eb1-38419b2efa6e
+status: experimental
+description: |
+    A DNS lookup of a WPAD host. Attackers answer such lookups to become the victim's web
+    proxy (WPAD spoofing), but Windows makes them routinely when proxy auto-detection is on.
+references:
+    - https://attack.mitre.org/techniques/T1557/001/
+author: poisoned-telemetry lab
+date: 2026-12-17
+tags:
+    - attack.credential-access
+    - attack.t1557.001
+logsource:
+    product: zeek
+    service: dns
+detection:
+    selection:
+        query|startswith: 'wpad.'
+    condition: selection
+falsepositives:
+    - Windows proxy auto-detection
+level: low

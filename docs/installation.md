@@ -9,8 +9,10 @@
 | git | any recent | Clone and pre-commit hooks |
 | make | GNU make | Convenience targets (optional) |
 | [gitleaks](https://github.com/gitleaks/gitleaks) | 8.30.1 | Only for `make secrets`; the pre-commit hook installs its own copy |
+| Docker with Compose v2 | Docker Engine 25+ or Docker Desktop | Only for the lab (M1): Zeek and the OpenSearch SIEM. Give it at least 4 GB of memory |
 
-Docker, Ollama and OpenSearch are not needed until milestones M1 and M2.
+The gold alert set is committed, so using it needs neither Docker nor the
+datasets; only rebuilding the lab does. Ollama is not needed until M2.
 
 ## Install
 
@@ -18,7 +20,7 @@ Docker, Ollama and OpenSearch are not needed until milestones M1 and M2.
 git clone https://github.com/pratikjeware/poisoned-telemetry.git
 cd poisoned-telemetry
 uv sync --frozen                    # creates .venv with locked versions
-uv run poisoned-telemetry --version # prints 0.1.0
+uv run poisoned-telemetry --version # prints 0.2.0
 ```
 
 For development, also install the git hooks:

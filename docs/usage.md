@@ -71,6 +71,45 @@ OK: 11 reference pages up to date in docs/reference/attacks
 
 CI and the pre-commit hook run `catalog docs --check`.
 
+## `lab` commands (M1)
+
+The lab commands build the gold alert set from public datasets
+([architecture](architecture.md#lab-pipeline-m1)). Each step reads the files
+the previous one wrote under `lab/data/` (git-ignored), so steps can be rerun
+on their own. `download`, `zeek`, `normalize` and `alerts` accept
+`--dataset ID` (repeatable) to limit the run.
+
+| Command | What it does |
+|---|---|
+| `lab download` | Downloads each manifest dataset from its pinned commit, checks size and SHA-256, extracts only the listed members (no absolute paths, no `..`, size-limited) |
+| `lab zeek` | Runs Zeek over the packet captures in Docker: no network, read-only, all capabilities dropped, as your own non-root user |
+| `lab normalize` | Converts Windows JSON, CloudTrail and Zeek logs to the common `LogEvent` schema (JSON lines) |
+| `lab alerts` | Labels events, runs the Sigma rules and writes candidate alerts (`lab/data/alerts/candidates.jsonl`) |
+| `lab gold` | Selects the balanced gold set, renumbers it, writes `bench/gold_alerts.jsonl` and the [statistics page](reference/gold-alerts.md); `--check` writes nothing and fails if either is stale |
+| `lab build` | `download`, `zeek`, `normalize`, `alerts` and `gold` in order |
+| `lab index` | Loads index templates and (re)indexes events into `logs-<source>` and alerts into `alerts-gold` (and `alerts-candidates` unless `--no-candidates`) in the lab OpenSearch |
+| `lab review-sample --out FILE [--size 60] [--seed N]` | Writes a stratified random sample of gold alerts as a CSV review sheet; never overwrites a file |
+| `lab review-summary --sheet FILE` | Checks a completed sheet against the gold set and reports the agreement |
+
+Typical run (first run downloads about 40 MB):
+
+```console
+$ make lab-up                                  # OpenSearch on 127.0.0.1:9200, Dashboards on :5601
+$ uv run poisoned-telemetry lab build
+OK: 72 datasets verified (72 downloaded, the rest cached)
+OK: Zeek wrote 31 log files
+...
+OK: 402270 events from 72 datasets
+OK: 615 labelled candidate alerts (381 TP, 234 FP); 46 unknown excluded
+Wrote 316 gold alerts (158 TP, 158 FP) to bench/gold_alerts.jsonl
+$ uv run poisoned-telemetry lab gold --check
+OK: gold set and statistics page are up to date (316 alerts)
+$ uv run poisoned-telemetry lab index
+```
+
+Then open Dashboards at <http://127.0.0.1:5601> and create index patterns
+`logs-*` and `alerts-*` to browse the data.
+
 ## JSON logs
 
 ```console

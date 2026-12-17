@@ -1,6 +1,6 @@
 [project]
 name = "poisoned-telemetry"
-version = "0.1.0"
+version = "0.2.0"
 description = "Building, breaking and hardening an AI SOC triage agent against prompt injection in attacker-controlled telemetry."
 readme = "README.md"
 license = "Apache-2.0"
@@ -17,7 +17,9 @@ classifiers = [
 dependencies = [
     "pydantic>=2.14,<3",
     "pydantic-settings>=2.16,<3",
+    "pysigma>=2.4,<3",
     "pyyaml>=6.0.4,<7",
+    "requests>=2.32.5,<3",
     "typer>=0.29,<1",
 ]
 
@@ -37,6 +39,7 @@ dev = [
     "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
     "types-pyyaml>=6.0.12.20261122",
+    "types-requests>=2.32",
 ]
 
 [build-system]

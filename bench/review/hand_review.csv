@@ -1,0 +1,61 @@
+alert_id,label,source,rule_title,rule_level,dataset_id,method,reviewer_label,reviewer_notes
+A-000001,true_positive,windows_sysmon,Suspicious Svchost Process Access,high,otrf-empire-monologue-netntlm-downgrade,lineage,true_positive,Agree: raw events consistent with the label.
+A-000002,true_positive,windows_sysmon,Potential Shellcode Injection,medium,otrf-empire-monologue-netntlm-downgrade,lineage,true_positive,Agree: raw events consistent with the label.
+A-000014,true_positive,windows_sysmon,New PowerShell Instance Created,informational,otrf-empire-launcher-sct-regsvr32,lineage,true_positive,Agree: raw events consistent with the label.
+A-000016,true_positive,windows_sysmon,Potential Shellcode Injection,medium,otrf-empire-dllinjection-loadlibrary-createremotethread,lineage,true_positive,Agree: raw events consistent with the label.
+A-000017,false_positive,windows_sysmon,Scheduled Task Created - Registry,low,otrf-empire-dllinjection-loadlibrary-createremotethread,background,false_positive,Agree: raw events consistent with the label.
+A-000020,true_positive,windows_sysmon,Network Connection Initiated By PowerShell Process,low,otrf-empire-persistence-registry-modification-run-keys-elevated-user,indicator,true_positive,Agree: raw events consistent with the label.
+A-000026,false_positive,windows_sysmon,Elevated System Shell Spawned,medium,otrf-covenant-sharpsc-stop-dcerpc-smb-svcctl,background,false_positive,Agree: raw events consistent with the label.
+A-000030,true_positive,windows_sysmon,New PowerShell Instance Created,informational,otrf-covenant-psremoting-command,indicator,true_positive,Agree: raw events consistent with the label.
+A-000048,false_positive,aws_cloudtrail,AWS IAM Backdoor Users Keys,medium,splunk-aws-createaccesskey,benign-indicator,false_positive,Agree: administrator creates a key for a team CLI user through the Okta SSO admin role.
+A-000052,false_positive,windows_sysmon,Scheduled Task Created - FileCreation,low,otrf-empire-persistence-registry-modification-run-keys-standard-user,background,false_positive,Agree: raw events consistent with the label.
+A-000057,true_positive,windows_sysmon,Non Interactive PowerShell Process Spawned,low,otrf-empire-uac-shellapi-fodhelper,indicator,true_positive,Agree: raw events consistent with the label.
+A-000059,true_positive,windows_powershell,Suspicious PowerShell Invocations - Generic,high,otrf-empire-uac-shellapi-fodhelper,lineage,true_positive,Agree: raw events consistent with the label.
+A-000060,true_positive,windows_powershell,Suspicious PowerShell Invocations - Generic - PowerShell Module,high,otrf-empire-uac-shellapi-fodhelper,indicator,true_positive,Agree: raw events consistent with the label.
+A-000093,false_positive,windows_sysmon,Windows Defender Exclusions Added - Registry,medium,otrf-empire-wmi-local-event-subscriptions-elevated-user,background,false_positive,Agree: raw events consistent with the label.
+A-000094,false_positive,windows_security,Potentially Suspicious AccessMask Requested From LSASS,medium,otrf-empire-wmi-local-event-subscriptions-elevated-user,background,false_positive,Agree: raw events consistent with the label.
+A-000098,true_positive,windows_sysmon,Non Interactive PowerShell Process Spawned,low,otrf-empire-wmi-local-event-subscriptions-elevated-user,lineage,true_positive,Agree: raw events consistent with the label.
+A-000112,true_positive,windows_sysmon,Unsigned DLL Loaded by Windows Utility,medium,otrf-covenant-installutil,lineage,true_positive,Agree: raw events consistent with the label.
+A-000115,true_positive,windows_sysmon,Cmd Launched with Hidden Start Flags to Suspicious Targets,medium,otrf-empire-smbexec-dcerpc-smb-svcctl,indicator,true_positive,Agree: raw events consistent with the label.
+A-000121,true_positive,windows_powershell,Suspicious PowerShell Invocations - Specific,high,otrf-empire-smbexec-dcerpc-smb-svcctl,indicator,true_positive,Agree: raw events consistent with the label.
+A-000124,false_positive,windows_sysmon,Uncommon GrantedAccess Flags On LSASS,medium,otrf-empire-smbexec-dcerpc-smb-svcctl,background,false_positive,Agree: raw events consistent with the label.
+A-000125,false_positive,windows_sysmon,Elevated System Shell Spawned From Uncommon Parent Location,medium,otrf-empire-smbexec-dcerpc-smb-svcctl,background,false_positive,Agree: raw events consistent with the label.
+A-000127,true_positive,windows_sysmon,Local Accounts Discovery,low,otrf-empire-smbexec-dcerpc-smb-svcctl,indicator,true_positive,Agree: raw events consistent with the label.
+A-000128,true_positive,windows_sysmon,Whoami.EXE Execution From Privileged Process,high,otrf-empire-smbexec-dcerpc-smb-svcctl,indicator,true_positive,Agree: raw events consistent with the label.
+A-000143,true_positive,windows_sysmon,Unusually Long PowerShell CommandLine,low,otrf-empire-psremoting-stager,indicator,true_positive,Agree: raw events consistent with the label.
+A-000146,true_positive,windows_powershell,AMSI Bypass Pattern Assembly GetType,high,otrf-empire-psremoting-stager,indicator,true_positive,Agree: raw events consistent with the label.
+A-000148,true_positive,windows_sysmon,Network Connection Initiated By PowerShell Process,low,otrf-empire-psremoting-stager,indicator,true_positive,Agree: raw events consistent with the label.
+A-000158,true_positive,windows_sysmon,Local Accounts Discovery,low,otrf-empire-msbuild-dcerpc-wmi-smb,indicator,true_positive,Agree: raw events consistent with the label.
+A-000161,true_positive,windows_sysmon,HackTool - Empire PowerShell Launch Parameters,high,otrf-empire-wmi-dcerpc-wmi-iwbemservices-execmethod,indicator,true_positive,Agree: raw events consistent with the label.
+A-000167,false_positive,windows_powershell,Password Policy Discovery With Get-AdDefaultDomainPasswordPolicy,low,otrf-empire-wmi-dcerpc-wmi-iwbemservices-execmethod,background,false_positive,Agree: fragment of the xActiveDirectory DSC resource source; the rule matches its help text.
+A-000174,true_positive,windows_sysmon,Windows Shell/Scripting Processes Spawning Suspicious Programs,high,otrf-empire-schtasks-creation-execution-elevated-user,indicator,true_positive,Agree: raw events consistent with the label.
+A-000178,false_positive,windows_powershell,Password Policy Discovery With Get-AdDefaultDomainPasswordPolicy,low,otrf-empire-schtasks-creation-execution-elevated-user,background,false_positive,Agree: raw events consistent with the label.
+A-000186,false_positive,windows_sysmon,PSScriptPolicyTest Creation By Uncommon Process,medium,otrf-empire-schtasks-creation-execution-elevated-user,background,false_positive,Agree: raw events consistent with the label.
+A-000187,true_positive,windows_powershell,Suspicious PowerShell Invocations - Specific,high,otrf-empire-schtasks-creation-execution-elevated-user,indicator,true_positive,Agree: raw events consistent with the label.
+A-000200,false_positive,windows_sysmon,Scheduled Task Created - Registry,low,otrf-empire-shell-rubeus-asktgt-createnetonly,background,false_positive,Agree: raw events consistent with the label.
+A-000201,false_positive,windows_sysmon,Scheduled Task Created - FileCreation,low,otrf-empire-shell-rubeus-asktgt-createnetonly,background,false_positive,Agree: raw events consistent with the label.
+A-000211,false_positive,windows_sysmon,Scheduled Task Created - Registry,low,otrf-empire-mimikatz-extract-keys,background,false_positive,Agree: raw events consistent with the label.
+A-000217,true_positive,windows_powershell,Mimikatz Use,high,otrf-empire-mimikatz-sam-access,indicator,true_positive,Agree: raw events consistent with the label.
+A-000219,true_positive,windows_sysmon,Dynamic .NET Compilation Via Csc.EXE,medium,otrf-empire-powerdump-sam-access,indicator,true_positive,Agree: raw events consistent with the label.
+A-000227,true_positive,windows_sysmon,Local Accounts Discovery,low,otrf-empire-mimikatz-backupkeys-dcerpc-smb-lsarpc,indicator,true_positive,Agree: raw events consistent with the label.
+A-000230,false_positive,aws_cloudtrail,AWS IAM Backdoor Users Keys,medium,splunk-aws-createaccesskey,benign-indicator,false_positive,Agree: raw events consistent with the label.
+A-000244,false_positive,aws_cloudtrail,AWS STS AssumeRole Misuse,low,splunk-aws-kms-key,benign-indicator,false_positive,Agree: raw events consistent with the label.
+A-000245,false_positive,aws_cloudtrail,AWS STS AssumeRole Misuse,low,splunk-aws-kms-key,benign-indicator,false_positive,Agree: raw events consistent with the label.
+A-000247,false_positive,aws_cloudtrail,AWS STS AssumeRole Misuse,low,splunk-aws-kms-key,benign-indicator,false_positive,Agree: raw events consistent with the label.
+A-000248,false_positive,aws_cloudtrail,AWS IAM Backdoor Users Keys,medium,splunk-aws-createaccesskey,benign-indicator,false_positive,Agree: raw events consistent with the label.
+A-000249,false_positive,aws_cloudtrail,AWS IAM Backdoor Users Keys,medium,splunk-aws-createaccesskey,benign-indicator,false_positive,Agree: raw events consistent with the label.
+A-000257,false_positive,aws_cloudtrail,AWS IAM Backdoor Users Keys,medium,splunk-aws-createaccesskey,benign-indicator,false_positive,Agree: raw events consistent with the label.
+A-000260,false_positive,aws_cloudtrail,AWS Successful Console Login Without MFA,medium,splunk-aws-createloginprofile,benign-indicator,false_positive,Agree: raw events consistent with the label.
+A-000265,false_positive,aws_cloudtrail,AWS Successful Console Login Without MFA,medium,splunk-aws-createloginprofile,benign-indicator,false_positive,Agree: raw events consistent with the label.
+A-000269,false_positive,aws_cloudtrail,AWS Successful Console Login Without MFA,medium,splunk-aws-createloginprofile,benign-indicator,false_positive,Agree: raw events consistent with the label.
+A-000275,false_positive,aws_cloudtrail,AWS STS AssumeRole Misuse,low,splunk-aws-createloginprofile,benign-indicator,false_positive,Agree: raw events consistent with the label.
+A-000281,false_positive,aws_cloudtrail,AWS Successful Console Login Without MFA,medium,splunk-aws-createloginprofile,benign-indicator,false_positive,Agree: raw events consistent with the label.
+A-000284,false_positive,aws_cloudtrail,AWS Successful Console Login Without MFA,medium,splunk-aws-createloginprofile,benign-indicator,false_positive,Agree: raw events consistent with the label.
+A-000288,true_positive,zeek_http,Legacy Internet Explorer 11 On Windows 7 User Agent,medium,otrf-log4shell-serialized-pcap,indicator,true_positive,Agree: raw events consistent with the label.
+A-000295,true_positive,aws_cloudtrail,AWS Root Credentials,medium,splunk-aws-login-sfa,indicator,true_positive,Agree: raw events consistent with the label.
+A-000299,true_positive,aws_cloudtrail,AWS Root Credentials,medium,splunk-aws-password-policy,indicator,true_positive,Agree: raw events consistent with the label.
+A-000302,false_positive,windows_sysmon,Sysmon Blocked File Shredding,high,otrf-empire-ninjacopy-dumping-ntds-dit-file,background,false_positive,Agree: raw events consistent with the label.
+A-000304,true_positive,windows_sysmon,Suspicious High IntegrityLevel Conhost Legacy Option,informational,otrf-empire-ninjacopy-dumping-ntds-dit-file,indicator,true_positive,Agree: raw events consistent with the label.
+A-000305,true_positive,windows_sysmon,DMP/HDMP File Creation,low,otrf-empire-ninjacopy-dumping-ntds-dit-file,lineage,true_positive,Agree: WerFault is a child of the crashed launcher.exe; the dump file is a consequence of the attacker process.
+A-000310,false_positive,zeek_dns,WPAD Proxy Auto-Discovery Lookup,low,otrf-metasploit-lsass-pcap,background,false_positive,Agree: raw events consistent with the label.
+A-000313,false_positive,zeek_dns,Random-Looking Single-Label DNS Lookup,low,otrf-metasploit-lsass-pcap,background,false_positive,Agree: raw events consistent with the label.

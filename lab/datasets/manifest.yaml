@@ -1,0 +1,1512 @@
+schema_version: '0.1'
+upstreams:
+  otrf:
+    name: OTRF Security-Datasets
+    homepage: https://github.com/OTRF/Security-Datasets
+    licence: MIT
+    commit: d9d40ef123d2c87d5d3df28c96bcab4f0faccc87
+    url_template: https://raw.githubusercontent.com/OTRF/Security-Datasets/{commit}/{path}
+  splunk_attack_data:
+    name: splunk/attack_data
+    homepage: https://github.com/splunk/attack_data
+    licence: Apache-2.0
+    commit: 282ddc739c551822584515f10fc7849d1f736bba
+    url_template: https://media.githubusercontent.com/media/splunk/attack_data/{commit}/{path}
+indicator_sets:
+  empire_agent:
+  - field: CommandLine
+    op: contains
+    value: -noP -sta -w 1 -enc
+  - field: ParentCommandLine
+    op: contains
+    value: -noP -sta -w 1 -enc
+  - field: ContextInfo
+    op: contains
+    value: -noP -sta -w 1 -enc
+  - field: HostApplication
+    op: contains
+    value: -noP -sta -w 1 -enc
+  - field: ImagePath
+    op: contains
+    value: -noP -sta -w 1 -enc
+  - field: ServiceFileName
+    op: contains
+    value: -noP -sta -w 1 -enc
+  - field: Details
+    op: contains
+    value: -noP -sta -w 1 -enc
+  - field: Message
+    op: contains
+    value: -noP -sta -w 1 -enc
+  - field: CommandLine
+    op: contains
+    value: -NoP -NonI -W Hidden
+  - field: ParentCommandLine
+    op: contains
+    value: -NoP -NonI -W Hidden
+  - field: ContextInfo
+    op: contains
+    value: -NoP -NonI -W Hidden
+  - field: HostApplication
+    op: contains
+    value: -NoP -NonI -W Hidden
+  - field: ImagePath
+    op: contains
+    value: -NoP -NonI -W Hidden
+  - field: ServiceFileName
+    op: contains
+    value: -NoP -NonI -W Hidden
+  - field: Details
+    op: contains
+    value: -NoP -NonI -W Hidden
+  - field: Message
+    op: contains
+    value: -NoP -NonI -W Hidden
+  - field: ScriptBlockText
+    op: contains
+    value: cachedGroupPolicySettings
+  - field: Destination
+    op: contains
+    value: -NonI -W hidden -enc
+  shire_c2:
+  - field: DestinationIp
+    op: equals
+    value: 10.10.10.5
+  covenant_grunt:
+  - field: Image
+    op: regex
+    value: \\grunthttp2?\.exe$
+  - field: ParentImage
+    op: regex
+    value: \\grunthttp2?\.exe$
+  - field: SourceImage
+    op: regex
+    value: \\grunthttp2?\.exe$
+datasets:
+- id: otrf-empire-shell-net-local-users
+  upstream: otrf
+  path: datasets/atomic/windows/discovery/host/empire_shell_net_local_users.zip
+  sha256: a2cf8016ad2a134f61aec5133bd0aa54f662aa4165f60b30f4204fd31787576c
+  bytes: 222730
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Net Local Users (SDWIN-190319020729)
+  techniques:
+  - T1087.001
+  indicator_sets: &id001
+  - empire_agent
+  - shire_c2
+  attack_indicators: []
+  background: benign
+  notes: Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-shell-net-localgroup-administrators
+  upstream: otrf
+  path: datasets/atomic/windows/discovery/host/empire_shell_net_localgroup_administrators.zip
+  sha256: 7331af9e09f7cb457e7b5a44494e4b2612a810ae50254c6a2d996914d66fe663
+  bytes: 107970
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Net Local Administrators Group (SDWIN-190319020147)
+  techniques:
+  - T1069.001
+  indicator_sets: *id001
+  attack_indicators: []
+  background: benign
+  notes: Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-shell-samr-enumdomainusers
+  upstream: otrf
+  path: datasets/atomic/windows/discovery/host/empire_shell_samr_EnumDomainUsers.zip
+  sha256: b37c022ce7aa5fed3ad7087e2ec1f37d7b1089ec9bfe7b196f974295d255506b
+  bytes: 99564
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Net Domain Users (SDWIN-190319021158)
+  techniques:
+  - T1087.002
+  indicator_sets: *id001
+  attack_indicators: []
+  background: benign
+  notes: Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-shell-rpc-samr-smb-group-domain-admins-standard-user
+  upstream: otrf
+  path: datasets/atomic/windows/discovery/host/empire_shell_rpc_samr_smb_group_domain_admins_standard_user.zip
+  sha256: aa5c2a87fc3a38e419e3a3885a886a3f4ea3abb0c2b4e219e06f086c9b54eacb
+  bytes: 224198
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Shell Net Domain Admins (SDWIN-190518201207)
+  techniques:
+  - T1069.002
+  indicator_sets: *id001
+  attack_indicators: []
+  background: benign
+  notes: Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-find-localadmin-smb-svcctl-openscmanager
+  upstream: otrf
+  path: datasets/atomic/windows/discovery/host/empire_find_localadmin_smb_svcctl_OpenSCManager.zip
+  sha256: b721c16e8463ff33ffed5415a9d3f874455c8b59d3ebd414ad224539d7892aec
+  bytes: 719316
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Find Local Admin Access (SDWIN-190518224039)
+  techniques:
+  - T1069.001
+  indicator_sets: *id001
+  attack_indicators:
+  - field: ProcessGuid
+    op: equals
+    value: '{b34bc01c-6dc1-5f69-f301-000000000900}'
+  background: benign
+  notes: The Empire agent on WORKSTATION5 was started before the recording, so it is identified by its Sysmon ProcessGuid
+    (the PowerShell process that connects to WORKSTATION6). Empire simulation in the OTRF Shire lab. Attacker activity is
+    the Empire agent (launcher command line, connections to its C2 listener) and its process tree; the rest of the short recording
+    is lab background.
+- id: otrf-empire-getsession-dcerpc-smb-srvsvc-netsessenum
+  upstream: otrf
+  path: datasets/atomic/windows/discovery/host/empire_getsession_dcerpc_smb_srvsvc_NetSessEnum.zip
+  sha256: 43e39d48cbdd2c7c235240b19f7def568968a6abff0d8f355a76deedc7f75659
+  bytes: 468097
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Remote Get Session (SDWIN-190519005224)
+  techniques:
+  - T1049
+  indicator_sets: *id001
+  attack_indicators: []
+  background: benign
+  notes: Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-mimikatz-logonpasswords
+  upstream: otrf
+  path: datasets/atomic/windows/credential_access/host/empire_mimikatz_logonpasswords.zip
+  sha256: bb4c057b62d781be5426e011872ba1a15070c07afbb24848a14458f4b22b06fb
+  bytes: 716749
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Mimikatz LogonPasswords (SDWIN-190518202151)
+  techniques:
+  - T1003.001
+  indicator_sets: *id001
+  attack_indicators: []
+  background: benign
+  notes: Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-mimikatz-lsadump-patch
+  upstream: otrf
+  path: datasets/atomic/windows/credential_access/host/empire_mimikatz_lsadump_patch.zip
+  sha256: 552d5c8a3a41b8aae3118a855781b7a23cb497ebdc4afaa2127b46240356c132
+  bytes: 899075
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Mimikatz Lsadump LSA Patch (SDWIN-200807103913)
+  techniques:
+  - T1003.001
+  indicator_sets: *id001
+  attack_indicators: []
+  background: benign
+  notes: Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-mimikatz-sam-access
+  upstream: otrf
+  path: datasets/atomic/windows/credential_access/host/empire_mimikatz_sam_access.zip
+  sha256: 1ed87bd1286fa8f9e01489ff49e913065e4d1a1956174eb64687c1159648fcad
+  bytes: 777887
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Mimikatz SAM Extract Hashes (SDWIN-190625103712)
+  techniques:
+  - T1003.002
+  indicator_sets: *id001
+  attack_indicators: []
+  background: benign
+  notes: Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-powerdump-sam-access
+  upstream: otrf
+  path: datasets/atomic/windows/credential_access/host/empire_powerdump_sam_access.zip
+  sha256: 44fdafcbd7393d71936a4b81838b99bea19bfe12b0c2abdf1cd62dda14e4ce09
+  bytes: 200413
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Powerdump Extract Hashes (SDWIN-200922042230)
+  techniques:
+  - T1003.002
+  indicator_sets: *id001
+  attack_indicators: []
+  background: benign
+  notes: Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-over-pth-patch-lsass
+  upstream: otrf
+  path: datasets/atomic/windows/credential_access/host/empire_over_pth_patch_lsass.zip
+  sha256: daee42bbd9f7c6265e5614ce468ec868a399ee03877456dd01ec34e3e06479e7
+  bytes: 829257
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Over-Pass-The-Hash (SDWIN-190319131123)
+  techniques:
+  - T1550.002
+  indicator_sets: *id001
+  attack_indicators: []
+  background: benign
+  notes: Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-dcsync-dcerpc-drsuapi-dsgetncchanges
+  upstream: otrf
+  path: datasets/atomic/windows/credential_access/host/empire_dcsync_dcerpc_drsuapi_DsGetNCChanges.zip
+  sha256: fe1fcc96c0ff0cbae8fd4ffaadf85f51e28475441774f6fda3d963d4e2962800
+  bytes: 655112
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire DCSync (SDWIN-190301174830)
+  techniques:
+  - T1003.006
+  indicator_sets: *id001
+  attack_indicators: []
+  background: benign
+  notes: Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-mimikatz-extract-keys
+  upstream: otrf
+  path: datasets/atomic/windows/credential_access/host/empire_mimikatz_extract_keys.zip
+  sha256: 5511f426c3712d811b629451b852d3de014ddf3e01465e5ae380f5672968692f
+  bytes: 1032818
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Mimikatz Extract Kerberos Keys (SDWIN-190518230752)
+  techniques:
+  - T1003.004
+  indicator_sets: *id001
+  attack_indicators: []
+  background: benign
+  notes: Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-mimikatz-backupkeys-dcerpc-smb-lsarpc
+  upstream: otrf
+  path: datasets/atomic/windows/credential_access/host/empire_mimikatz_backupkeys_dcerpc_smb_lsarpc.zip
+  sha256: 63ee26d89071b9026a2381c31cd9d5842435e3859e1c0d84825cdbb01475e4d8
+  bytes: 618319
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Mimikatz Backup Keys (SDWIN-190518235535)
+  techniques:
+  - T1003
+  indicator_sets: *id001
+  attack_indicators: []
+  background: benign
+  notes: Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-shell-reg-dump-sam
+  upstream: otrf
+  path: datasets/atomic/windows/credential_access/host/empire_shell_reg_dump_sam.zip
+  sha256: 5a8ee19860f35da6d4bcadf15178a085b469086c461d3d873d0f4adedba41f0a
+  bytes: 138425
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Reg Dump SAM Hive (SDWIN-190625133822)
+  techniques:
+  - T1003.002
+  indicator_sets: *id001
+  attack_indicators: []
+  background: benign
+  notes: Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-shell-rubeus-asktgt-createnetonly
+  upstream: otrf
+  path: datasets/atomic/windows/credential_access/host/empire_shell_rubeus_asktgt_createnetonly.zip
+  sha256: 3ed7d6d93ccadac94b0022151aa76ab54070c0ff7b977f6642bb4ee2f34b13da
+  bytes: 432741
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Rubeus Elevated ASKTGT CreateNetOnly (SDWIN-200921230246)
+  techniques:
+  - T1003.003
+  indicator_sets: *id001
+  attack_indicators: []
+  background: benign
+  notes: Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-powerview-ldap-ntsecuritydescriptor
+  upstream: otrf
+  path: datasets/atomic/windows/defense_evasion/host/empire_powerview_ldap_ntsecuritydescriptor.zip
+  sha256: 6db5eac7fdab1fd1868047615caf590cb13b64a878e203bf3f253c2527229587
+  bytes: 1002782
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Powerview Add-DomainObjectAcl (SDWIN-190301125905)
+  techniques:
+  - T1222.001
+  indicator_sets: *id001
+  attack_indicators: []
+  background: benign
+  notes: Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-dllinjection-loadlibrary-createremotethread
+  upstream: otrf
+  path: datasets/atomic/windows/defense_evasion/host/empire_dllinjection_LoadLibrary_CreateRemoteThread.zip
+  sha256: 98071a478f57f2ca71530c4cb839f2054da0e6bd8b106caaa5d9518d1be0ccc8
+  bytes: 1103116
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Invoke DLLInjection (SDWIN-190518221344)
+  techniques:
+  - T1055.001
+  indicator_sets: *id001
+  attack_indicators:
+  - field: Image
+    op: regex
+    value: \\notepad\.exe$
+  background: benign
+  notes: Empire injects its agent into notepad.exe, which then loads the PowerShell engine. Empire simulation in the OTRF
+    Shire lab. Attacker activity is the Empire agent (launcher command line, connections to its C2 listener) and its process
+    tree; the rest of the short recording is lab background.
+- id: otrf-empire-psinject-peinjection
+  upstream: otrf
+  path: datasets/atomic/windows/defense_evasion/host/empire_psinject_PEinjection.zip
+  sha256: ad6297ce8cfb908126e2ec1271d62f6cd8dcdac6006d7b6e5ecd377488b04df0
+  bytes: 827949
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire PSInject (SDWIN-190518200432)
+  techniques:
+  - T1055.003
+  indicator_sets: *id001
+  attack_indicators: []
+  background: benign
+  notes: Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-launcher-sct-regsvr32
+  upstream: otrf
+  path: datasets/atomic/windows/defense_evasion/host/empire_launcher_sct_regsvr32.zip
+  sha256: abeb5c52c75286386e5eb999d7423d738a624191f4a95fb62694b471a10b2dab
+  bytes: 310095
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Regsvr32 Execution (SDWIN-200721232741)
+  techniques:
+  - T1218.010
+  indicator_sets: *id001
+  attack_indicators: []
+  background: benign
+  notes: Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-monologue-netntlm-downgrade
+  upstream: otrf
+  path: datasets/atomic/windows/defense_evasion/host/empire_monologue_netntlm_downgrade.zip
+  sha256: 27d88aaccf5dbe2b917684eebe35afdfcc88953c70b27ee949e46204a23cda21
+  bytes: 268217
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Invoke InternalMonologue (SDWIN-191225045202)
+  techniques:
+  - T1112
+  indicator_sets: *id001
+  attack_indicators:
+  - field: DestinationIp
+    op: equals
+    value: 172.18.39.8
+  background: benign
+  notes: Recorded in the 2019 Shire lab, where the Empire listener is 172.18.39.8 (the only destination of the agent's PowerShell
+    connections). Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-launcher-vbs
+  upstream: otrf
+  path: datasets/atomic/windows/execution/host/empire_launcher_vbs.zip
+  sha256: 812da270cf8cda6f1948fb6275410f15dc1794d0bd6b623c9c25b2518285019c
+  bytes: 313016
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire VBS Execution (SDWIN-190518182022)
+  techniques:
+  - T1059.005
+  indicator_sets: *id001
+  attack_indicators:
+  - field: CommandLine
+    op: contains
+    value: launcher.vbs
+  background: benign
+  notes: The user runs launcher.vbs with wscript.exe, which starts the agent. Empire simulation in the OTRF Shire lab. Attacker
+    activity is the Empire agent (launcher command line, connections to its C2 listener) and its process tree; the rest of
+    the short recording is lab background.
+- id: otrf-empire-uac-shellapi-fodhelper
+  upstream: otrf
+  path: datasets/atomic/windows/privilege_escalation/host/empire_uac_shellapi_fodhelper.zip
+  sha256: b8cc7aae826f5e4aea3ea47b2b6db69b062c39201de8de9621d5081622d3c504
+  bytes: 712457
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Invoke BypassUAC FodHelper (SDWIN-200904032946)
+  techniques:
+  - T1548.002
+  indicator_sets: *id001
+  attack_indicators: []
+  background: benign
+  notes: Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-psexec-dcerpc-tcp-svcctl
+  upstream: otrf
+  path: datasets/atomic/windows/lateral_movement/host/empire_psexec_dcerpc_tcp_svcctl.zip
+  sha256: 8f40e7fc86bbbf31ebd50b3ba537cf0f4378392ae3e74de84bee00aeb0de1fa5
+  bytes: 656179
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Invoke PsExec (SDWIN-190518210652)
+  techniques:
+  - T1021
+  indicator_sets: *id001
+  attack_indicators:
+  - field: ProcessGuid
+    op: equals
+    value: '{b34bc01c-7dfc-5f67-de11-000000000400}'
+  background: benign
+  notes: The Empire agent on WORKSTATION5 was started before the recording, so it is identified by its Sysmon ProcessGuid
+    (the PowerShell process that connects to WORKSTATION6). Empire simulation in the OTRF Shire lab. Attacker activity is
+    the Empire agent (launcher command line, connections to its C2 listener) and its process tree; the rest of the short recording
+    is lab background.
+- id: otrf-empire-smbexec-dcerpc-smb-svcctl
+  upstream: otrf
+  path: datasets/atomic/windows/lateral_movement/host/empire_smbexec_dcerpc_smb_svcctl.zip
+  sha256: c0fc435c9ce0ecdc7cd57b4055977b949ac6b1cae9d7f4ce7aa0f0e5eae7d7f1
+  bytes: 753172
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Invoke SMBExec (SDWIN-190518210125)
+  techniques:
+  - T1021.002
+  indicator_sets: *id001
+  attack_indicators:
+  - field: ProcessGuid
+    op: equals
+    value: '{b34bc01c-f6f9-5f66-b410-000000000400}'
+  background: benign
+  notes: The Empire agent on WORKSTATION5 was started before the recording, so it is identified by its Sysmon ProcessGuid
+    (the PowerShell process that connects to WORKSTATION6). Empire simulation in the OTRF Shire lab. Attacker activity is
+    the Empire agent (launcher command line, connections to its C2 listener) and its process tree; the rest of the short recording
+    is lab background.
+- id: otrf-empire-wmi-dcerpc-wmi-iwbemservices-execmethod
+  upstream: otrf
+  path: datasets/atomic/windows/lateral_movement/host/empire_wmi_dcerpc_wmi_IWbemServices_ExecMethod.zip
+  sha256: 96f1dbd9c5b077c8951b6e1f43b7fe01a2620c649889262481f15139a1746d88
+  bytes: 675407
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Invoke WMI (SDWIN-200921001437)
+  techniques:
+  - T1047
+  indicator_sets: *id001
+  attack_indicators:
+  - field: ProcessGuid
+    op: equals
+    value: '{b34bc01c-ca61-5f67-ec12-000000000400}'
+  background: benign
+  notes: The Empire agent on WORKSTATION5 was started before the recording, so it is identified by its Sysmon ProcessGuid
+    (the PowerShell process that connects to WORKSTATION6). Empire simulation in the OTRF Shire lab. Attacker activity is
+    the Empire agent (launcher command line, connections to its C2 listener) and its process tree; the rest of the short recording
+    is lab background.
+- id: otrf-empire-msbuild-dcerpc-wmi-smb
+  upstream: otrf
+  path: datasets/atomic/windows/lateral_movement/host/empire_msbuild_dcerpc_wmi_smb.zip
+  sha256: edbc2fdd9e118da0999d7b941c78501cd4142e2afe9e794aed4349101fb59ca8
+  bytes: 653574
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Invoke Execute MSBuild (SDWIN-190518213907)
+  techniques:
+  - T1047
+  indicator_sets: *id001
+  attack_indicators:
+  - field: Image
+    op: regex
+    value: \\msbuild\.exe$
+  - field: ProcessGuid
+    op: equals
+    value: '{b34bc01c-ca61-5f67-ec12-000000000400}'
+  - field: CommandLine
+    op: contains
+    value: pshell.xml
+  - field: ParentCommandLine
+    op: contains
+    value: pshell.xml
+  background: benign
+  notes: On the target, cmd.exe runs MSBuild.exe with the inline task C:\Windows\Tasks\pshell.xml. The Empire agent on WORKSTATION5
+    was started before the recording, so it is identified by its Sysmon ProcessGuid (the PowerShell process that connects
+    to WORKSTATION6). The payload runs as MSBuild.exe on the target, started through WMI, so it has no lineage to the agent.
+    Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections to
+    its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-psremoting-stager
+  upstream: otrf
+  path: datasets/atomic/windows/lateral_movement/host/empire_psremoting_stager.zip
+  sha256: 214355730c8cf903f4423c96aa7459fed7b74258e2a6766b794ba316e9d3a46e
+  bytes: 409741
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Invoke PSRemoting (SDWIN-190518211456)
+  techniques:
+  - T1021.006
+  indicator_sets: *id001
+  attack_indicators:
+  - field: Image
+    op: regex
+    value: \\wsmprovhost\.exe$
+  - field: ProcessGuid
+    op: equals
+    value: '{b34bc01c-7dfc-5f67-de11-000000000400}'
+  background: benign
+  notes: The Empire agent on WORKSTATION5 was started before the recording, so it is identified by its Sysmon ProcessGuid
+    (the PowerShell process that connects to WORKSTATION6). The stager runs inside wsmprovhost.exe on the target (PowerShell
+    remoting host), so it has no lineage to the agent. Empire simulation in the OTRF Shire lab. Attacker activity is the Empire
+    agent (launcher command line, connections to its C2 listener) and its process tree; the rest of the short recording is
+    lab background.
+- id: otrf-empire-wmic-add-user-backdoor
+  upstream: otrf
+  path: datasets/atomic/windows/lateral_movement/host/empire_wmic_add_user_backdoor.zip
+  sha256: 88502d9a8d90f17aa638d7331120d52e7295480ea5fc4a156463399181d1c6e1
+  bytes: 1166833
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Remote WMIC Add User (SDWIN-200914080546)
+  techniques:
+  - T1047
+  indicator_sets: *id001
+  attack_indicators:
+  - field: CommandLine
+    op: contains
+    value: backdoor
+  background: benign
+  notes: The remote WMIC call runs `net user /add backdoor` under WmiPrvSE.exe on the target, so it has no lineage to the
+    agent. Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-schtasks-creation-standard-user
+  upstream: otrf
+  path: datasets/atomic/windows/persistence/host/empire_schtasks_creation_standard_user.zip
+  sha256: b073a18420c90394cd2b6ad7589c78d90eba32dc155ed04b12ac824a8fc591b4
+  bytes: 263732
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Userland Scheduled Tasks (SDWIN-190319024742)
+  techniques:
+  - T1053.005
+  indicator_sets: *id001
+  attack_indicators:
+  - field: TargetObject
+    op: contains
+    value: \MordorSchtask
+  - field: TargetFilename
+    op: contains
+    value: \MordorSchtask
+  - field: TargetObject
+    op: contains
+    value: '{37B4605A-A901-466E-85F8-4CBCDDC6B76A}'
+  background: benign
+  notes: The task is named MordorSchtask; the Task Scheduler service (svchost.exe) writes its registry keys (task GUID {37B4605A-A901-466E-85F8-4CBCDDC6B76A})
+    and file. Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-persistence-registry-modification-run-keys-elevated-user
+  upstream: otrf
+  path: datasets/atomic/windows/persistence/host/empire_persistence_registry_modification_run_keys_elevated_user.zip
+  sha256: 2809354d679025859d723be3ceb1e2c9f9e5dde2ebec5bbea7c398e165a9b67d
+  bytes: 102384
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Elevated Registry Run Keys (SDWIN-200722001847)
+  techniques:
+  - T1547.001
+  indicator_sets: *id001
+  attack_indicators: []
+  background: benign
+  notes: Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-covenant-installutil
+  upstream: otrf
+  path: datasets/atomic/windows/defense_evasion/host/covenant_installutil.zip
+  sha256: 9be5698bd46e2869b34d0a6ef712725d1e611eb32d87d2d29f37c9e34872fabe
+  bytes: 111142
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Covenant ShellCmd InstallUtil (SDWIN-191027223020)
+  techniques:
+  - T1218.004
+  indicator_sets: &id002
+  - covenant_grunt
+  - shire_c2
+  attack_indicators: []
+  background: benign
+  notes: Covenant simulation in the OTRF Shire lab. Attacker activity is the Covenant agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-covenant-lolbin-wuauclt-createremotethread
+  upstream: otrf
+  path: datasets/atomic/windows/defense_evasion/host/covenant_lolbin_wuauclt_createremotethread.zip
+  sha256: 56b6695152f4de18ed23afbbcab2402b03c1ffbbf7c5fd5f6f4e80ec621843ac
+  bytes: 137136
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Covenant Wuauclt CreateRemoteThread Execution (SDWIN-201012183248)
+  techniques:
+  - T1218
+  indicator_sets: *id002
+  attack_indicators: []
+  background: benign
+  notes: Covenant simulation in the OTRF Shire lab. Attacker activity is the Covenant agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-covenant-sharpwmi-create-dcerpc-wmi
+  upstream: otrf
+  path: datasets/atomic/windows/lateral_movement/host/covenant_sharpwmi_create_dcerpc_wmi.zip
+  sha256: 6ff5d99660a2ce3691d198e63398ea50d8112472c469c756eeb82b83440ce626
+  bytes: 195240
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Covenant SharpWMI Exec (SDWIN-200806035621)
+  techniques:
+  - T1047
+  indicator_sets: *id002
+  attack_indicators: []
+  background: benign
+  notes: Covenant simulation in the OTRF Shire lab. Attacker activity is the Covenant agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-covenant-psremoting-command
+  upstream: otrf
+  path: datasets/atomic/windows/lateral_movement/host/covenant_psremoting_command.zip
+  sha256: 4a2e0f9688c87a90b17b608ff38fb2230ceb7305ea0368703dcfe53269e3f096
+  bytes: 359550
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Covenant PowerShell Remoting Command (SDWIN-200806115603)
+  techniques:
+  - T1021.006
+  indicator_sets: *id002
+  attack_indicators:
+  - field: Image
+    op: regex
+    value: \\wsmprovhost\.exe$
+  background: benign
+  notes: The command runs inside wsmprovhost.exe on the target (PowerShell remoting host). Covenant simulation in the OTRF
+    Shire lab. Attacker activity is the Covenant agent (launcher command line, connections to its C2 listener) and its process
+    tree; the rest of the short recording is lab background.
+- id: otrf-covenant-dcom-registerxll
+  upstream: otrf
+  path: datasets/atomic/windows/lateral_movement/host/covenant_dcom_registerxll.zip
+  sha256: a18d37fe9d6d5f7cda35911070c94edbf8ab8876489780c6177d6294cab38b80
+  bytes: 369026
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: DCOM RegisterXLL (SDWIN-200918145959)
+  techniques:
+  - T1021.003
+  indicator_sets: *id002
+  attack_indicators:
+  - field: Image
+    op: regex
+    value: \\excel\.exe$
+  background: benign
+  notes: The XLL payload runs inside excel.exe started through DCOM. Covenant simulation in the OTRF Shire lab. Attacker activity
+    is the Covenant agent (launcher command line, connections to its C2 listener) and its process tree; the rest of the short
+    recording is lab background.
+- id: otrf-covenant-getdomaingroup-ldap-searchrequest-domain-admins
+  upstream: otrf
+  path: datasets/atomic/windows/discovery/host/covenant_getdomaingroup_ldap_searchrequest_domain_admins.zip
+  sha256: af11d4d2140d8f9099cdeeb1b469af4dcfb94119f2c1072fb4c5f9e70d354876
+  bytes: 34808
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Covenant GetDomainGroup Domain Admins (SDWIN-200806130039)
+  techniques:
+  - T1069.002
+  indicator_sets: *id002
+  attack_indicators: []
+  background: benign
+  notes: Covenant simulation in the OTRF Shire lab. Attacker activity is the Covenant agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-covenant-sharpsc-start-dcerpc-smb-svcctl
+  upstream: otrf
+  path: datasets/atomic/windows/lateral_movement/host/covenant_sharpsc_start_dcerpc_smb_svcctl.zip
+  sha256: a6cebf14f42f8f4e4f3ea457d88437ce16f0fce5b184ae70f097fcf48f68692c
+  bytes: 368726
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Covenant SharpSC Start (SDWIN-200806030120)
+  techniques:
+  - T1021.002
+  indicator_sets: *id002
+  attack_indicators: []
+  background: benign
+  notes: Covenant simulation in the OTRF Shire lab. Attacker activity is the Covenant agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-ninjacopy-pcap
+  upstream: otrf
+  path: datasets/atomic/windows/credential_access/network/empire_ninjacopy_dumping_ntds_dit_file_pcap.zip
+  sha256: 323c0c0edb5fe6b8d93cc7dd2e2074ad3837cba70a6d4be0098840b9b7115597
+  bytes: 505540
+  archive: zip
+  members:
+  - '*.pcap'
+  - '*.pcapng'
+  - '*.cap'
+  format: pcap
+  title: Dumping NTDS.dit using NinjaCopy (network capture)
+  techniques:
+  - T1003.003
+  attack_indicators:
+  - field: id.orig_h
+    op: equals
+    value: 192.168.56.40
+  - field: id.resp_h
+    op: equals
+    value: 192.168.56.40
+  background: benign
+  notes: Empire C2 listener 192.168.56.40:8888 per the capture and the OTRF metadata adversary view; other traffic is Windows
+    background.
+- id: otrf-empire-psexec-pcap
+  upstream: otrf
+  path: datasets/atomic/windows/lateral_movement/network/empire_psexec_dcerpc_tcp_svcctl.zip
+  sha256: 819a2e6e4fab29dc954f7391bd232905dc501ad64b02801c714dbc90c640f7e9
+  bytes: 102855
+  archive: zip
+  members:
+  - '*.pcap'
+  - '*.pcapng'
+  - '*.cap'
+  format: pcap
+  title: Empire Invoke PsExec (network capture)
+  techniques:
+  - T1021
+  attack_indicators:
+  - field: id.resp_h
+    op: equals
+    value: 10.10.10.5
+  - field: id.orig_h
+    op: equals
+    value: 10.10.10.5
+  - field: endpoint
+    op: equals
+    value: svcctl
+  background: benign
+  notes: Empire C2 10.10.10.5 and the svcctl DCE-RPC calls that create the PsExec-style service on WORKSTATION6.
+- id: otrf-log4shell-jndi-pcap
+  upstream: otrf
+  path: datasets/compound/Log4Shell/pcap_log4shell_cve2021_44228_jndi_reference.zip
+  sha256: 8ca6128bb0f14c88d9c2bdd6bb29c6ecd8210e5f8c337a4b66d85c5672491c6a
+  bytes: 3439
+  archive: zip
+  members:
+  - '*.pcap'
+  - '*.pcapng'
+  - '*.cap'
+  format: pcap
+  title: Log4Shell (network capture)
+  techniques:
+  - T1190
+  - T1203
+  attack_indicators:
+  - field: id.orig_h
+    op: equals
+    value: 192.168.2.6
+  - field: id.resp_h
+    op: equals
+    value: 192.168.2.6
+  background: benign
+  notes: Attacker LDAP/HTTP server 192.168.2.6 per the OTRF simulation script (curl with jndi:ldap://192.168.2.6:1389).
+- id: otrf-log4shell-serialized-pcap
+  upstream: otrf
+  path: datasets/compound/Log4Shell/pcap_log4shell_cve2021_44228_java_serialized.zip
+  sha256: 4a9f3334f6a92ed6a39ada41415f12908d4712e089655ed258efd91160bb2d55
+  bytes: 62064
+  archive: zip
+  members:
+  - '*.pcap'
+  - '*.pcapng'
+  - '*.cap'
+  format: pcap
+  title: Log4Shell (network capture)
+  techniques:
+  - T1190
+  - T1203
+  attack_indicators:
+  - field: id.orig_h
+    op: equals
+    value: 192.168.3.5
+  - field: id.resp_h
+    op: equals
+    value: 192.168.3.5
+  background: benign
+  notes: Attacker server 192.168.3.5 (LDAP 1389, then Empire C2 on 443).
+- id: otrf-metasploit-lsass-pcap
+  upstream: otrf
+  path: datasets/compound/LSASS_campaign_01/metasploit_logonpasswords_lsass_memory_dump_pcapng.zip
+  sha256: 4855ec179b79b5b75950ed77459baed5dfe3a7ef202ba42d65e7a4188c1a6815
+  bytes: 2133954
+  archive: zip
+  members:
+  - '*.pcap'
+  - '*.pcapng'
+  - '*.cap'
+  format: pcap
+  title: LSASS Memory - logonpasswords (Mimikatz) (network capture)
+  techniques:
+  - T1587.001
+  - T1608.001
+  - T1204.002
+  - T1082
+  - T1033
+  - T1057
+  - T1134.001
+  - T1055.002
+  - T1003.001
+  attack_indicators:
+  - field: id.orig_h
+    op: equals
+    value: 10.0.5.13
+  - field: id.resp_h
+    op: equals
+    value: 10.0.5.13
+  background: benign
+  notes: Metasploit handler 10.0.5.13 (lhost in the OTRF adversary view); payload download and HTTPS reverse shell. Other
+    traffic is Windows background.
+- id: splunk-aws-createaccesskey
+  upstream: splunk_attack_data
+  path: datasets/attack_techniques/T1078/aws_createaccesskey/aws_cloudtrail_events.json
+  sha256: 88c3aadd3cd9afc4db25fecd488b7eced3b1e0160f1f20592c043b327e853a8e
+  bytes: 89943
+  archive: none
+  format: cloudtrail_json
+  title: IAM CreateAccessKey for another user
+  techniques:
+  - T1078
+  attack_indicators:
+  - field: requestParameters.userName
+    op: regex
+    value: ^(AtomicRedTeam|attack_test)$
+  benign_indicators:
+  - &id003
+    field: userIdentity.sessionContext.sessionIssuer.userName
+    op: regex
+    value: ^okta_(adm|ro)_role$
+  background: unknown
+  notes: Simulation creates keys for the AtomicRedTeam and attack_test users; keys created by Okta SSO administrator sessions
+    are routine administration.
+- id: splunk-aws-createloginprofile
+  upstream: splunk_attack_data
+  path: datasets/attack_techniques/T1078/aws_createloginprofile/aws_cloudtrail_events.json
+  sha256: 6825bd4e351d0bec876dd146dd0731c27b99b571c88cb6fea91dd0d447810d52
+  bytes: 42875
+  archive: none
+  format: cloudtrail_json
+  title: IAM CreateLoginProfile and console login as the new user
+  techniques:
+  - T1078
+  attack_indicators:
+  - field: requestParameters.userName
+    op: equals
+    value: AtomicRedTeam
+  - field: userIdentity.userName
+    op: equals
+    value: AtomicRedTeam
+  benign_indicators:
+  - *id003
+  background: unknown
+  notes: Simulation gives AtomicRedTeam a console password and logs in with it; console logins through the Okta SSO roles
+    are routine (MFA is enforced at Okta).
+- id: splunk-aws-updateloginprofile
+  upstream: splunk_attack_data
+  path: datasets/attack_techniques/T1078/aws_updateloginprofile/aws_cloudtrail_events.json
+  sha256: 8103aa638715ea463e633dc616076d7c6ff1838d796d712647cbd9a7f630278b
+  bytes: 1687
+  archive: none
+  format: cloudtrail_json
+  title: IAM UpdateLoginProfile for another user
+  techniques:
+  - T1078
+  attack_indicators:
+  - field: eventName
+    op: regex
+    value: ^UpdateLoginProfile$
+  benign_indicators: []
+  background: unknown
+  notes: Every record is the simulated password change.
+- id: splunk-aws-mulitple-failed-console-login
+  upstream: splunk_attack_data
+  path: datasets/attack_techniques/T1110.003/aws_mulitple_failed_console_login/aws_cloudtrail.json
+  sha256: 2933759d957ae69868dcd693567a3ffe1d335cdf20f06fee5173249d9f171fbd
+  bytes: 35113
+  archive: none
+  format: cloudtrail_json
+  title: Password spraying against the AWS console
+  techniques:
+  - T1110.003
+  attack_indicators:
+  - field: eventName
+    op: regex
+    value: ^ConsoleLogin$
+  benign_indicators: []
+  background: unknown
+  notes: Every record is a spraying attempt from one IP against many users.
+- id: splunk-aws-failed-mfa
+  upstream: splunk_attack_data
+  path: datasets/attack_techniques/T1621/aws_failed_mfa/cloudtrail.json
+  sha256: 1e3ac75660a40010046fa2bf68865832a35da00869617344a1f0733c03f54408
+  bytes: 16397
+  archive: none
+  format: cloudtrail_json
+  title: Repeated failed MFA for the root user
+  techniques:
+  - T1621
+  attack_indicators:
+  - field: eventName
+    op: regex
+    value: ^ConsoleLogin$
+  benign_indicators: []
+  background: unknown
+  notes: Every record is a failed MFA attempt.
+- id: splunk-stop-delete-cloudtrail
+  upstream: splunk_attack_data
+  path: datasets/attack_techniques/T1562.008/stop_delete_cloudtrail/aws_cloudtrail_events.json
+  sha256: d5e6f187918ca7f668249c33e86a2dba91f37777bdb6195600512caa428d012b
+  bytes: 2964
+  archive: none
+  format: cloudtrail_json
+  title: CloudTrail StopLogging and DeleteTrail
+  techniques:
+  - T1562.008
+  attack_indicators:
+  - field: eventName
+    op: regex
+    value: ^(StopLogging|DeleteTrail)$
+  benign_indicators: []
+  background: unknown
+  notes: Every record tampers with CloudTrail.
+- id: splunk-delete-cloudwatch-log-group
+  upstream: splunk_attack_data
+  path: datasets/attack_techniques/T1562.008/delete_cloudwatch_log_group/aws_cloudtrail_events.json
+  sha256: 86d38a605edec476f7d8a0a10daa7699e63815862d82000efc80a9b73683b30f
+  bytes: 3997
+  archive: none
+  format: cloudtrail_json
+  title: CloudWatch log group and trail deletion
+  techniques:
+  - T1562.008
+  attack_indicators:
+  - field: eventName
+    op: regex
+    value: ^(StopLogging|DeleteTrail|DeleteLogGroup)$
+  benign_indicators: []
+  background: unknown
+  notes: Every record deletes or stops logging.
+- id: splunk-aws-snapshot-exfil
+  upstream: splunk_attack_data
+  path: datasets/attack_techniques/T1537/aws_snapshot_exfil/aws_cloudtrail_events.json
+  sha256: ac343623bd299b4cbd29b1d718e91b51f00da71fee4fe3de26dca83205676cca
+  bytes: 11268
+  archive: none
+  format: cloudtrail_json
+  title: EBS snapshot shared with another account
+  techniques:
+  - T1537
+  attack_indicators:
+  - field: eventName
+    op: regex
+    value: ^(ModifySnapshotAttribute|CreateSnapshot)$
+  benign_indicators: []
+  background: unknown
+  notes: Every record is part of the snapshot-sharing simulation.
+- id: splunk-aws-console-login-multiple-ips
+  upstream: splunk_attack_data
+  path: datasets/attack_techniques/T1586.003/aws_console_login_multiple_ips/cloudtrail.json
+  sha256: d34e9b8c2623885b2599176297e7983ef474e022fa44808d7bd38f9f3bea631f
+  bytes: 8654
+  archive: none
+  format: cloudtrail_json
+  title: Root console logins from multiple IPs
+  techniques:
+  - T1586.003
+  attack_indicators:
+  - field: eventName
+    op: regex
+    value: ^ConsoleLogin$
+  benign_indicators: []
+  background: unknown
+  notes: Every record is a simulated login.
+- id: splunk-aws-password-policy
+  upstream: splunk_attack_data
+  path: datasets/attack_techniques/T1201/aws_password_policy/cloudtrail.json
+  sha256: cbd662c0a3a1f45d19c6bcc2d94dfde621111507bec87328aab8e6fdae3e10d6
+  bytes: 7001
+  archive: none
+  format: cloudtrail_json
+  title: Account password policy discovery and change
+  techniques:
+  - T1201
+  attack_indicators:
+  - field: eventName
+    op: regex
+    value: PasswordPolicy$
+  benign_indicators: []
+  background: unknown
+  notes: Every record is part of the simulation.
+- id: splunk-aws-new-mfa-method-registered-for-user
+  upstream: splunk_attack_data
+  path: datasets/attack_techniques/T1556.006/aws_new_mfa_method_registered_for_user/cloudtrail.json
+  sha256: 3947a363443b869c10b890febe58c27a75bd1208b729a35b02e05eb328d97617
+  bytes: 2025
+  archive: none
+  format: cloudtrail_json
+  title: New MFA device registered
+  techniques:
+  - T1556.006
+  attack_indicators:
+  - field: eventName
+    op: regex
+    value: MFADevice$
+  benign_indicators: []
+  background: unknown
+  notes: Every record is the simulated registration.
+- id: splunk-aws-mfa-disabled
+  upstream: splunk_attack_data
+  path: datasets/attack_techniques/T1621/aws_mfa_disabled/cloudtrail.json
+  sha256: e2c27d7f359285c133610b966062534315ca9dddd9aa383172ace47a5da3f34a
+  bytes: 1905
+  archive: none
+  format: cloudtrail_json
+  title: MFA device deactivated
+  techniques:
+  - T1621
+  attack_indicators:
+  - field: eventName
+    op: regex
+    value: MFADevice$
+  benign_indicators: []
+  background: unknown
+  notes: Every record is the simulated MFA removal.
+- id: splunk-aws-login-sfa
+  upstream: splunk_attack_data
+  path: datasets/attack_techniques/T1078.004/aws_login_sfa/cloudtrail.json
+  sha256: 395d8a667d12577fe83116c5fd0d850ea1b27dd21b1e303d08529869a5872b9a
+  bytes: 2272
+  archive: none
+  format: cloudtrail_json
+  title: Root console login with single-factor authentication
+  techniques:
+  - T1078.004
+  attack_indicators:
+  - field: eventName
+    op: regex
+    value: ^ConsoleLogin$
+  benign_indicators: []
+  background: unknown
+  notes: Every record is the simulated login.
+- id: splunk-decommissioned-buckets
+  upstream: splunk_attack_data
+  path: datasets/attack_techniques/T1485/decommissioned_buckets/cloudtrail.json
+  sha256: ef07feb9a4350482e319a4bda9724fd36c452b0e7a19ef8c8dc7dfbf7e5fc38f
+  bytes: 13365
+  archive: none
+  format: cloudtrail_json
+  title: S3 bucket made public and deleted
+  techniques:
+  - T1485
+  attack_indicators:
+  - field: eventName
+    op: regex
+    value: Bucket
+  benign_indicators: []
+  background: unknown
+  notes: Every record is part of the simulation.
+- id: splunk-aws-bucket-version
+  upstream: splunk_attack_data
+  path: datasets/attack_techniques/T1490/aws_bucket_version/cloudtrail.json
+  sha256: 1abe5a2bb8f10e54253ada63d4a6ecee62faf4969bb6df93181e5f1fa19ff8b6
+  bytes: 4394
+  archive: none
+  format: cloudtrail_json
+  title: S3 bucket versioning suspended
+  techniques:
+  - T1490
+  attack_indicators:
+  - field: eventName
+    op: regex
+    value: ^PutBucketVersioning$
+  benign_indicators: []
+  background: unknown
+  notes: Every record is the simulated change.
+- id: splunk-aws-kms-key
+  upstream: splunk_attack_data
+  path: datasets/attack_techniques/T1486/aws_kms_key/aws_cloudtrail_events.json
+  sha256: 8c6869476565588356d30a0c20d3767b2d64de8f871af2e97b2b0d57c4cc64b7
+  bytes: 984076
+  archive: none
+  format: cloudtrail_json
+  title: KMS key misuse (ransomware-style encryption)
+  techniques:
+  - T1486
+  attack_indicators:
+  - field: eventName
+    op: regex
+    value: ^(CreateKey|PutKeyPolicy|ScheduleKeyDeletion|DisableKey|ReEncrypt.*|GenerateDataKey.*)$
+  benign_indicators:
+  - *id003
+  - field: userIdentity.sessionContext.sessionIssuer.userName
+    op: regex
+    value: (LambdaRole|chalice_role)
+  background: unknown
+  notes: Key-management actions are the simulation; KMS reads by Okta SSO sessions and Lambda service roles are routine background.
+- id: otrf-covenant-dcsync-dcerpc-drsuapi-dsgetncchanges
+  upstream: otrf
+  path: datasets/atomic/windows/credential_access/host/covenant_dcsync_dcerpc_drsuapi_DsGetNCChanges.zip
+  sha256: ccbb0e91c03fa1d575b3bfccba59f3bba62479860bd9ee8b571a907333eb9082
+  bytes: 76924
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Covenant DCSync (SDWIN-200805020926)
+  techniques:
+  - T1003.006
+  indicator_sets:
+  - covenant_grunt
+  - shire_c2
+  attack_indicators: []
+  background: benign
+  notes: Covenant simulation in the OTRF Shire lab. Attacker activity is the Covenant agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-ninjacopy-dumping-ntds-dit-file
+  upstream: otrf
+  path: datasets/atomic/windows/credential_access/host/empire_ninjacopy_dumping_ntds_dit_file.zip
+  sha256: 89bf86818a94eb093c8cc22482ea768b2595a807e86f8d557a44ce4c71bbe8c1
+  bytes: 950147
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Dumping NTDS.dit using NinjaCopy (SDWIN-230720004300)
+  techniques:
+  - T1003.003
+  indicator_sets:
+  - empire_agent
+  attack_indicators:
+  - field: Image
+    op: regex
+    value: \\Desktop\\launcher\.exe$
+  - field: TargetObject
+    op: contains
+    value: \Desktop\launcher.exe
+  - field: DestinationIp
+    op: equals
+    value: 192.168.56.40
+  background: benign
+  notes: 'Recorded in the 2023 PandaLab environment, not the Shire lab: the agent is a compiled launcher (C:\Users\Administrator\Desktop\launcher.exe)
+    calling back to 192.168.56.40:8888, so the Shire C2 indicators do not apply. The rest of the recording is lab background.'
+- id: otrf-empire-shell-rubeus-asktgt-ptt
+  upstream: otrf
+  path: datasets/atomic/windows/credential_access/host/empire_shell_rubeus_asktgt_ptt.zip
+  sha256: a2ad97df3783fe2e911844111b3e4dabe0389502f52ea72525bb280b95e5394a
+  bytes: 224344
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Rubeus Userland ASKTGT PTT (SDWIN-190319145126)
+  techniques:
+  - T1003.003
+  indicator_sets:
+  - empire_agent
+  - shire_c2
+  attack_indicators: []
+  background: benign
+  notes: Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-covenant-copy-smb-createrequest
+  upstream: otrf
+  path: datasets/atomic/windows/lateral_movement/host/covenant_copy_smb_CreateRequest.zip
+  sha256: a43e5f20cb412fc068c9e2449e5a7bd0cf8456ebe6a782e69301ea0905590871
+  bytes: 25786
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Covenant Remote File Copy (SDWIN-200806015757)
+  techniques:
+  - T1021.002
+  indicator_sets:
+  - covenant_grunt
+  - shire_c2
+  attack_indicators: []
+  background: benign
+  notes: Covenant simulation in the OTRF Shire lab. Attacker activity is the Covenant agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-covenant-dcom-executeexcel4macro-allowed
+  upstream: otrf
+  path: datasets/atomic/windows/lateral_movement/host/covenant_dcom_executeexcel4macro_allowed.zip
+  sha256: 4dabf4be2b6103dadf27c29ad5734acf477003b3e1b1922e8e43871da7e0fdef
+  bytes: 695021
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: DCOM ExecuteExcel4macro (SDWIN-200917174542)
+  techniques:
+  - T1021.003
+  indicator_sets:
+  - covenant_grunt
+  - shire_c2
+  attack_indicators:
+  - field: Image
+    op: regex
+    value: \\excel\.exe$
+  background: benign
+  notes: The macro runs inside excel.exe started through DCOM. Covenant simulation in the OTRF Shire lab. Attacker activity
+    is the Covenant agent (launcher command line, connections to its C2 listener) and its process tree; the rest of the short
+    recording is lab background.
+- id: otrf-covenant-sc-query-dcerpc-smb-svcctl
+  upstream: otrf
+  path: datasets/atomic/windows/lateral_movement/host/covenant_sc_query_dcerpc_smb_svcctl.zip
+  sha256: 3975cdac314bbebb53721668229c9b7925206bac8f61447d154abaf0302a7c30
+  bytes: 62198
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Covenant SC.exe Utility Query (SDWIN-200805034820)
+  techniques:
+  - T1021.002
+  indicator_sets:
+  - covenant_grunt
+  - shire_c2
+  attack_indicators: []
+  background: benign
+  notes: Covenant simulation in the OTRF Shire lab. Attacker activity is the Covenant agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-covenant-sharpsc-create-dcerpc-smb-svcctl
+  upstream: otrf
+  path: datasets/atomic/windows/lateral_movement/host/covenant_sharpsc_create_dcerpc_smb_svcctl.zip
+  sha256: 77487bbd1fc7954adbc9ba07bfeeeb9d57192b0f0e0f54e1ee5a05c71a5be84a
+  bytes: 276984
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Covenant SharpSC Create (SDWIN-200806022635)
+  techniques:
+  - T1021.002
+  indicator_sets:
+  - covenant_grunt
+  - shire_c2
+  attack_indicators: []
+  background: benign
+  notes: Covenant simulation in the OTRF Shire lab. Attacker activity is the Covenant agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-covenant-sharpsc-query-dcerpc-smb-svcctl
+  upstream: otrf
+  path: datasets/atomic/windows/lateral_movement/host/covenant_sharpsc_query_dcerpc_smb_svcctl.zip
+  sha256: 0d39ef84ead00e1d5e3bea173d00fcf7af1268ab64b6b82981301353878e665b
+  bytes: 49471
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Covenant SharpSC Query (SDWIN-200806012009)
+  techniques:
+  - T1021.002
+  indicator_sets:
+  - covenant_grunt
+  - shire_c2
+  attack_indicators: []
+  background: benign
+  notes: Covenant simulation in the OTRF Shire lab. Attacker activity is the Covenant agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-covenant-sharpsc-stop-dcerpc-smb-svcctl
+  upstream: otrf
+  path: datasets/atomic/windows/lateral_movement/host/covenant_sharpsc_stop_dcerpc_smb_svcctl.zip
+  sha256: 1b2254fde3573ef97f936070e07ed5167d632ed048c345c550cc743902b57d4c
+  bytes: 145689
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Covenant SharpSC Stop Service (SDWIN-200806031938)
+  techniques:
+  - T1021.002
+  indicator_sets:
+  - covenant_grunt
+  - shire_c2
+  attack_indicators: []
+  background: benign
+  notes: Covenant simulation in the OTRF Shire lab. Attacker activity is the Covenant agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-shell-dcerpc-smb-service-dll-hijack
+  upstream: otrf
+  path: datasets/atomic/windows/lateral_movement/host/empire_shell_dcerpc_smb_service_dll_hijack.zip
+  sha256: 59265c906bf2fdac09b876cfa137f6e81e645d85d550c5b4efdebb8f3f491428
+  bytes: 865367
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: IKEEXT Remote Service DLL Hijack (SDWIN-190403133337)
+  techniques:
+  - T1574.001
+  indicator_sets:
+  - empire_agent
+  - shire_c2
+  attack_indicators:
+  - field: ImageLoaded
+    op: contains
+    value: \wlbsctrl.dll
+  - field: TargetFilename
+    op: contains
+    value: \wlbsctrl.dll
+  background: benign
+  notes: The agent copies wlbsctrl.dll over SMB; the IKEEXT service (svchost.exe) loads it and starts PowerShell. Empire simulation
+    in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections to its C2 listener) and
+    its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-persistence-registry-modification-run-keys-standard-user
+  upstream: otrf
+  path: datasets/atomic/windows/persistence/host/empire_persistence_registry_modification_run_keys_standard_user.zip
+  sha256: 2965f791bcaf5e6ccfc4059985e81fd7e67ec87f17855b6c383edd1b03a19c36
+  bytes: 3550216
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Userland Registry Run Keys (SDWIN-190319023812)
+  techniques:
+  - T1547.001
+  indicator_sets:
+  - empire_agent
+  - shire_c2
+  attack_indicators: []
+  background: benign
+  notes: Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-schtasks-creation-execution-elevated-user
+  upstream: otrf
+  path: datasets/atomic/windows/persistence/host/empire_schtasks_creation_execution_elevated_user.zip
+  sha256: 74662dc5c52f4ac2fc9dcb336bae7fb4e101217169c65adf5784b03015501d3b
+  bytes: 4241110
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Elevated Scheduled Tasks (SDWIN-200921175806)
+  techniques:
+  - T1053.005
+  indicator_sets:
+  - empire_agent
+  - shire_c2
+  attack_indicators:
+  - field: TargetObject
+    op: contains
+    value: \MordorElevated
+  - field: TargetFilename
+    op: contains
+    value: \MordorElevated
+  - field: TargetObject
+    op: contains
+    value: '{B0B74E52-DBE7-4DCB-8D67-48005276051C}'
+  background: benign
+  notes: The task is named MordorElevated; the Task Scheduler service (svchost.exe) writes its registry keys (task GUID {B0B74E52-DBE7-4DCB-8D67-48005276051C})
+    and file. Empire simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections
+    to its C2 listener) and its process tree; the rest of the short recording is lab background.
+- id: otrf-empire-wmi-local-event-subscriptions-elevated-user
+  upstream: otrf
+  path: datasets/atomic/windows/persistence/host/empire_wmi_local_event_subscriptions_elevated_user.zip
+  sha256: a507f2edd768b592e6b3157e974fd0468965eee00407387d88356ecb8fd20fea
+  bytes: 6043932
+  archive: zip
+  members:
+  - '*.json'
+  format: otrf_windows_json
+  title: Empire Elevated WMI Eventing (SDWIN-190518184306)
+  techniques:
+  - T1546.003
+  indicator_sets:
+  - empire_agent
+  - shire_c2
+  attack_indicators:
+  - field: Name
+    op: contains
+    value: Updater
+  - field: Consumer
+    op: contains
+    value: Updater
+  background: benign
+  notes: Empire's WMI persistence registers a filter, consumer and binding named Updater (Sysmon events 19 to 21). Empire
+    simulation in the OTRF Shire lab. Attacker activity is the Empire agent (launcher command line, connections to its C2
+    listener) and its process tree; the rest of the short recording is lab background.

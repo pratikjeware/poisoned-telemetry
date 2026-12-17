@@ -1,0 +1,25 @@
+title: Executable Downloaded Over Plain HTTP
+id: bec4783c-fb13-4f24-ab4a-c2b3a456e36b
+status: experimental
+description: An HTTP GET for a path ending in .exe, .dll or .ps1 over unencrypted HTTP.
+references:
+    - https://attack.mitre.org/techniques/T1105/
+author: poisoned-telemetry lab
+date: 2026-12-17
+tags:
+    - attack.command-and-control
+    - attack.t1105
+logsource:
+    product: zeek
+    service: http
+detection:
+    selection:
+        method: 'GET'
+        uri|endswith:
+            - '.exe'
+            - '.dll'
+            - '.ps1'
+    condition: selection
+falsepositives:
+    - Software updaters that do not use HTTPS
+level: medium

@@ -15,5 +15,31 @@ override both for a single run where offered.
 | `PT_FRAMEWORK_REFS_PATH` | path | `attacks/framework_refs.yaml` | Verified ATLAS / ATT&CK / OWASP identifiers |
 | `PT_MAX_YAML_BYTES` | integer, 1 to 10485760 | `1048576` (1 MiB) | Largest YAML file that will be parsed; the 10 MiB ceiling cannot be raised by configuration |
 
-No setting holds a secret in M0. Later milestones add model and service
-settings here; secrets will only ever be read from the environment or `.env`.
+## Lab (M1)
+
+| Variable | Type | Default | Effect |
+|---|---|---|---|
+| `PT_MANIFEST_PATH` | path | `lab/datasets/manifest.yaml` | Pinned dataset list with indicators |
+| `PT_LAB_DATA_DIR` | path | `lab/data` | Git-ignored working directory: downloads, extracted files, Zeek logs, normalised events, candidate alerts |
+| `PT_RULES_DIR` | path | `lab/alerting/sigma_rules` | Every `*.yml` below it is loaded as a Sigma rule |
+| `PT_PIPELINE_PATH` | path | `lab/alerting/pipeline.yml` | pySigma processing pipeline (proxy field names to Zeek) |
+| `PT_OPENSEARCH_TEMPLATES_DIR` | path | `lab/opensearch` | Index templates installed by `lab index` |
+| `PT_GOLD_PATH` | path | `bench/gold_alerts.jsonl` | Gold alert set written by `lab gold` |
+| `PT_GOLD_STATS_PATH` | path | `docs/reference/gold-alerts.md` | Generated statistics page of the gold set |
+| `PT_GOLD_SEED` | integer | `1337` | Seed of gold selection and of the default review sample |
+| `PT_GOLD_MAX_PER_RULE_LABEL` | integer, at least 1 | `25` | Most gold alerts per (rule, label) ([ADR 0010](decisions/0010-labelling-and-gold-set.md)) |
+| `PT_GOLD_MIN_ALERTS` | integer, at least 0 | `300` | `lab gold` fails if the balanced set is smaller |
+| `PT_ALERT_WINDOW_MINUTES` | integer, 1 to 1440 | `60` | Longest span of events aggregated into one alert |
+| `PT_OPENSEARCH_URL` | `http(s)://host[:port]` | `http://127.0.0.1:9200` | Lab SIEM endpoint; no credentials are sent |
+| `PT_DOWNLOAD_TIMEOUT` | seconds, up to 600 | `60` | Per-request timeout when downloading datasets |
+| `PT_DOCKER_BIN` | executable name or path | `docker` | Docker CLI used to run Zeek |
+| `PT_ZEEK_IMAGE` | image reference ending in `@sha256:<digest>` | `zeek/zeek:9.0.2@sha256:…` | Zeek image; must be pinned by digest |
+| `PT_ZEEK_USER` | `uid:gid` | the invoking user | User the Zeek container runs as; root (`0`) is refused |
+
+Changing the manifest, rules, pipeline, seed, cap or window changes the gold
+set; `make gold-check` shows whether the committed file is still current.
+
+No setting holds a secret: the lab SIEM listens on 127.0.0.1 without
+authentication ([ADR 0008](decisions/0008-lab-stack.md)). Later milestones add
+model and service settings here; secrets will only ever be read from the
+environment or `.env`.

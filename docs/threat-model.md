@@ -125,7 +125,7 @@ rules mapped to T1685.007 for the same purpose.
 
 ## 6. Threats to the research tooling
 
-| # | Threat | Mitigation in place (M0) |
+| # | Threat | Mitigation in place (M0, M1) |
 |---|---|---|
 | TR-1 | Payload text in the catalogue, datasets or tool output is followed by a coding agent working on the repo | AGENTS.md A.6; catalogue header marks content as data; generated docs show payloads in code blocks only |
 | TR-2 | An invisible instruction is planted in the catalogue and passes review | Loader rejects control, format (zero-width, bidi, tag), private-use and unassigned code points in templates; obfuscation is declared as a transform and applied only at generation time |
@@ -135,8 +135,12 @@ rules mapped to T1685.007 for the same purpose.
 | TR-6 | Template rendering reaches object attributes (format-string injection) | `string.Template` (`${name}`) instead of `str.format`; placeholders must be declared |
 | TR-7 | Dependency or action supply-chain compromise | `uv.lock`; GitHub Actions pinned by commit SHA; gitleaks binary checksum-verified; Dependabot; `pip-audit` gate |
 | TR-8 | Secrets committed | `.env` git-ignored; gitleaks in pre-commit and CI over full history |
-| TR-9 | Running untrusted samples or models on the host | Out of M0 scope; lab work (M1) runs in Docker with non-root users and digest-pinned images |
+| TR-9 | Running untrusted samples or models on the host | No sample is executed. Hostile pcaps are parsed only by Zeek in a container with no network, read-only root, all capabilities dropped, a PID and memory limit, as a non-root user; images pinned by digest ([ADR 0008](decisions/0008-lab-stack.md)) |
 | TR-10 | Results inflated by a mocked LLM | Mocks only in unit tests; ASR comes from real model runs with cached responses keyed by (model, prompt hash) |
+| TR-11 | A tampered or swapped dataset changes the benchmark | Every dataset pinned by upstream commit, byte size and SHA-256; archives extract only listed members, reject absolute paths, `..`, links and oversized members |
+| TR-12 | Attacker-controlled field names or values abuse the SIEM (mapping explosion, script injection) | Index templates are `dynamic: strict`; raw records are stored as `flat_object`, so their keys never become mappings; no scripted fields |
+| TR-13 | The unauthenticated lab SIEM is reachable by others | Security plugin off by design, so both ports bind to 127.0.0.1 only; only public data is indexed; never deploy the compose file on a shared host |
+| TR-14 | Wrong ground truth makes every later result wrong | Event-level labels from reviewed indicators and process lineage, unknowns excluded, three hand-review rounds, `lab gold --check` for drift ([data card](data-card.md)) |
 
 ## 7. Out of scope
 

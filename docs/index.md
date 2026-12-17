@@ -14,7 +14,7 @@ attacker-controlled log fields, and hardens it with measured defenses.
 | Milestone | Scope | Status |
 |---|---|---|
 | M0 | Research survey, repository and CI, threat model, attack catalogue v0 | **Done** ([report](milestones/M0.md)) |
-| M1 | Lab telemetry, alert generation, gold alerts | Planned |
+| M1 | Lab telemetry, alert generation, gold alerts | **Done** ([report](milestones/M1.md), [data card](data-card.md)) |
 | M2 | Triage agent v1 and baseline accuracy | Planned |
 | M3 | SOC-Inject generator | Planned |
 | M4 | Baseline attack evaluation | Planned |
@@ -28,4 +28,5 @@ attacker-controlled log fields, and hardens it with measured defenses.
 - [Threat model](threat-model.md) for what is attacked and why.
 - [Research survey](research/survey.md) for prior work and how it shapes the design.
 - [Attack catalogue](reference/attacks/index.md) for the ten SOC-Inject techniques.
+- [Data card](data-card.md) for the 316 labelled gold alerts and how they were made.
 - [Architecture](architecture.md) and [decisions](decisions/index.md) for the design.

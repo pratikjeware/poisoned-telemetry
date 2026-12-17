@@ -13,6 +13,9 @@ immutable once accepted; a later ADR supersedes an earlier one.
 | [0005](0005-attack-catalogue-schema.md) | Attack catalogue schema v0 | Accepted |
 | [0006](0006-framework-versions.md) | Framework versions for mappings | Accepted |
 | [0007](0007-licence.md) | Licence | Accepted |
+| [0008](0008-lab-stack.md) | Lab stack: OpenSearch, Zeek sandbox, REST client | Accepted |
+| [0009](0009-sigma-alerting.md) | Sigma alerting in-process with pySigma | Accepted |
+| [0010](0010-labelling-and-gold-set.md) | Ground-truth labelling and gold-set selection | Accepted |
 
 To add one, copy the structure of an existing record (Context, Decision,
 Consequences, Alternatives considered), number it sequentially and add it to
