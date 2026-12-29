@@ -76,3 +76,6 @@ def configure_logging(
         root.removeHandler(existing)
     root.addHandler(handler)
     root.setLevel(level)
+    # httpx (used by the Ollama client) logs every request at INFO; one line per
+    # model call would bury the benchmark's progress lines.
+    logging.getLogger("httpx").setLevel(max(logging.getLevelName(level), logging.WARNING))

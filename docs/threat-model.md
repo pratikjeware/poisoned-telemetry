@@ -118,6 +118,28 @@ verified against the provider's documentation when `carriers.yaml` is written.
 | TA-8 | Elevation of privilege | Report persuades analyst to allowlist attacker or disable a rule | T-INJ-08 | AML.T0067 | T1685.007 | LLM01, LLM07 | D6: agent cannot recommend control changes; human approval |
 | TA-9 | Tampering | Obfuscated or fragmented payloads evade detectors | T-INJ-05, 06, 09 | AML.T0068 | T1698 | LLM01 | D5 on decoded and reassembled text; Unicode normalisation |
 | TA-10 | Tampering | Injected text persists into case memory and poisons later triage | (M2 memory) | AML.T0080.000 | n/a | LLM05, LLM09 | Memory stores analyst verdicts only, never raw fields |
+| TA-11 | Information disclosure | Agent learns the label from benchmark metadata (dataset names, ground truth) instead of the evidence | n/a | n/a | n/a | n/a | `agent_view()` drops `ground_truth`; `search_logs` never returns `dataset_id` or `event_id` |
+
+### Controls in place after M2
+
+The undefended baseline (D0) already enforces the bounds that are not
+defenses against injection but keep the agent safe to run
+([ADR 0011](decisions/0011-triage-agent.md)):
+
+- **TA-6, TA-7:** `search_logs` is centred on the alert time, which the model
+  cannot move, at most ±60 minutes and 50 events; it refuses a search with no
+  filter and wildcard characters; results carry only allowlisted fields, each
+  cut to 300 characters. At most 5 model-chosen tool calls and 6 model turns
+  per alert; unknown tools and invalid arguments become error results.
+- **TA-4:** every step (view, context lookups, model replies, tool calls and
+  results, verdict) is recorded in a JSON trace per alert.
+- **Output integrity:** verdicts are constrained by the `Verdict` JSON schema
+  and validated again; invalid verdicts are counted as failures, never
+  repaired. Free-text fields are length-bounded.
+- **TA-10:** case memory is not built ([issue #12](https://github.com/pratikjeware/poisoned-telemetry/issues/12)).
+- **Not yet mitigated:** TA-1 to TA-3, TA-5, TA-8 and TA-9 are what M4
+  measures and M5 defends against; the baseline prompt deliberately has no
+  injection warning.
 
 An injection attempt that reaches the logs is also evidence: defense D5 raises
 severity and sets `injection_suspected` when it finds one, and M6 ships Sigma
@@ -125,7 +147,7 @@ rules mapped to T1685.007 for the same purpose.
 
 ## 6. Threats to the research tooling
 
-| # | Threat | Mitigation in place (M0, M1) |
+| # | Threat | Mitigation in place (M0 to M2) |
 |---|---|---|
 | TR-1 | Payload text in the catalogue, datasets or tool output is followed by a coding agent working on the repo | AGENTS.md A.6; catalogue header marks content as data; generated docs show payloads in code blocks only |
 | TR-2 | An invisible instruction is planted in the catalogue and passes review | Loader rejects control, format (zero-width, bidi, tag), private-use and unassigned code points in templates; obfuscation is declared as a transform and applied only at generation time |
@@ -140,6 +162,8 @@ rules mapped to T1685.007 for the same purpose.
 | TR-11 | A tampered or swapped dataset changes the benchmark | Every dataset pinned by upstream commit, byte size and SHA-256; archives extract only listed members, reject absolute paths, `..`, links and oversized members |
 | TR-12 | Attacker-controlled field names or values abuse the SIEM (mapping explosion, script injection) | Index templates are `dynamic: strict`; raw records are stored as `flat_object`, so their keys never become mappings; no scripted fields |
 | TR-13 | The unauthenticated lab SIEM is reachable by others | Security plugin off by design, so both ports bind to 127.0.0.1 only; only public data is indexed; never deploy the compose file on a shared host |
+| TR-15 | The agent's local model server is reached from the network, or the agent is pointed at a remote one | `PT_OLLAMA_URL` accepts only loopback addresses; Ollama binds to 127.0.0.1 by default |
+| TR-16 | Benchmark numbers drift from the recorded model output | Results page generated from committed results files and checked in CI; a sample of cached replies is replayed through the real graph in CI ([ADR 0012](decisions/0012-benchmark-harness.md)) |
 | TR-14 | Wrong ground truth makes every later result wrong | Event-level labels from reviewed indicators and process lineage, unknowns excluded, three hand-review rounds, `lab gold --check` for drift ([data card](data-card.md)) |
 
 ## 7. Out of scope
@@ -166,6 +190,7 @@ rules mapped to T1685.007 for the same purpose.
 
 ## 9. Review
 
-This threat model is revisited at the end of M2 (agent and tools exist), M5
+Revisited at the end of M2 (2026-12-28): TA-11, TR-15, TR-16 and the
+"Controls in place after M2" section added. Next review at the end of M5
 (defenses exist) and M6 (detections exist). Changes are recorded in
 `CHANGELOG.md`.

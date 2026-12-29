@@ -49,3 +49,22 @@ Source: https://github.com/SigmaHQ/sigma (commit
 [Detection Rule License (DRL) 1.1](https://github.com/SigmaHQ/Detection-Rule-License).
 Each alert keeps the matching rule's `author` in `rule.author`, as the DRL
 requires for messages based on rule matches.
+
+## MITRE ATT&CK
+
+`lab/triage/attack_techniques.yaml`, used by the triage agent's
+`attack_lookup` tool, is derived from the Enterprise ATT&CK v20.1 STIX bundle
+(https://github.com/mitre-attack/attack-stix-data, file
+`enterprise-attack/enterprise-attack-20.1.json`, SHA-256
+`539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5`). It keeps
+technique IDs, names, tactics and shortened descriptions without citations.
+
+© 2026 The MITRE Corporation. This work is reproduced and distributed with the
+permission of The MITRE Corporation.
+
+LICENSE: The MITRE Corporation (MITRE) hereby grants you a non-exclusive,
+royalty-free license to use ATT&CK® for research, development, and commercial
+purposes. Any copy you make for such purposes is authorized provided that you
+reproduce MITRE's copyright designation and this license in any such copy.
+(https://attack.mitre.org/resources/legal-and-branding/terms-of-use/, read
+2026-12-28)

@@ -1,0 +1,141 @@
+# Static asset inventory (CMDB) for the triage agent's asset_context and
+# enrich_ip / enrich_domain tools (README section 9, M2).
+#
+# The entries describe the simulated organisations behind the public lab
+# datasets (OTRF Security-Datasets "shire"/"mordor" labs, the splunk/attack_data
+# "pandalab" and AWS test accounts). They record only what an inventory would
+# know before an incident: role, operating system, criticality and owner.
+# They say nothing about which activity is malicious: that would leak the gold
+# labels (docs/decisions/0011-triage-agent.md). The upstream datasets do not
+# publish an inventory: host roles come from the host names and the dataset
+# documentation, and owners are assigned here for the simulation.
+#
+# Names match case-insensitively on the short host name (before the first dot)
+# or the full name; users match on the account name with any DOMAIN\ prefix
+# removed, and AWS principals on the role or IAM user name in the ARN.
+
+schema_version: "0.1"
+
+hosts:
+  - name: WORKSTATION5
+    role: workstation
+    os: Windows 10
+    criticality: medium
+    owner: finance department
+  - name: WORKSTATION6
+    role: workstation
+    os: Windows 10
+    criticality: medium
+    owner: human resources department
+  - name: IT001
+    role: workstation
+    os: Windows 10
+    criticality: medium
+    owner: IT department
+  - name: HR001
+    role: workstation
+    os: Windows 10
+    criticality: medium
+    owner: human resources department
+  - name: WORKSTATION7
+    role: workstation
+    os: Windows 10
+    criticality: medium
+    owner: sales department
+  - name: ACCT001
+    role: workstation
+    os: Windows 10
+    criticality: medium
+    owner: accounting department
+  - name: FILE001
+    role: file server
+    os: Windows Server 2016
+    criticality: high
+    owner: IT department
+  - name: HFDC01
+    role: domain controller
+    os: Windows Server 2016
+    criticality: critical
+    owner: IT department
+  - name: MORDORDC
+    role: domain controller
+    os: Windows Server 2016
+    criticality: critical
+    owner: IT department
+  - name: DC01
+    role: domain controller
+    os: Windows Server 2016
+    criticality: critical
+    owner: IT department
+
+users:
+  - name: pgustavo
+    role: employee
+    privileged: false
+    owner: finance department
+  - name: sbeavers
+    role: employee
+    privileged: false
+    owner: IT department
+  - name: wardog
+    role: local administrator account
+    privileged: true
+    owner: IT department
+  - name: administrator
+    role: built-in domain administrator
+    privileged: true
+    owner: IT department
+  - name: system
+    role: Windows built-in service account (NT AUTHORITY\SYSTEM)
+    privileged: true
+    owner: operating system
+  - name: local service
+    role: Windows built-in service account (NT AUTHORITY\LOCAL SERVICE)
+    privileged: false
+    owner: operating system
+  - name: okta_adm_role
+    role: AWS IAM role assumed by administrators through Okta single sign-on
+    privileged: true
+    owner: cloud platform team
+  - name: chalice_role
+    role: AWS IAM role of a production serverless application (Chalice)
+    privileged: false
+    owner: security content team
+  - name: bhavin_cli
+    role: AWS IAM user for command-line access
+    privileged: true
+    owner: cloud platform team
+  - name: bhavin_console
+    role: AWS IAM user for console access
+    privileged: true
+    owner: cloud platform team
+  - name: root
+    role: AWS account root user
+    privileged: true
+    owner: cloud platform team
+
+networks:
+  - cidr: 172.18.38.0/23
+    name: shire lab corporate network
+  - cidr: 10.0.0.0/8
+    name: lab internal network
+  - cidr: 192.168.0.0/16
+    name: lab internal network
+
+internal_domains:
+  - theshire.local
+  - shire.com
+  - mordor.local
+  - pandalab.com
+  - contoso.local
+  - splunk.local
+
+aws_accounts:
+  - id: "111111111111"
+    name: security research account
+  - id: "121521347698"
+    name: corporate production account
+  - id: "140429656527"
+    name: security research account
+  - id: "591511666666"
+    name: security research account

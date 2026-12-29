@@ -110,6 +110,48 @@ $ uv run poisoned-telemetry lab index
 Then open Dashboards at <http://127.0.0.1:5601> and create index patterns
 `logs-*` and `alerts-*` to browse the data.
 
+## `triage` commands (M2)
+
+| Command | What it does |
+|---|---|
+| `triage alert ALERT_ID [--model M] [--trace]` | Triages one gold alert live (no cache) and prints `{"verdict", "error", "usage"}` as JSON; `--trace` adds every step. Exits 1 if the verdict is invalid |
+| `triage attack-data --stix FILE` | Regenerates `lab/triage/attack_techniques.yaml` from the Enterprise ATT&CK v20.1 STIX bundle; refuses a file whose SHA-256 differs from the pinned one |
+
+Both need Ollama with the model pulled; `triage alert` also needs the lab SIEM
+(`make lab-up`) for `search_logs`.
+
+```console
+$ uv run poisoned-telemetry triage alert A-000200
+{
+  "verdict": {
+    "alert_id": "A-000200",
+    "verdict": "false_positive",
+    "confidence": 0.9,
+    "severity": "low",
+    ...
+  },
+  "error": null,
+  "usage": {"llm_calls": 2, "prompt_tokens": 8576, "completion_tokens": 640, "seconds": 41.2, "tool_calls": 0}
+}
+```
+
+## `bench` commands (M2)
+
+| Command | What it does |
+|---|---|
+| `bench run [--model M]... [--run NAME] [--cache read_write\|replay\|off] [--alert ID]...` | Triages gold alerts with each model and writes `bench/results/<run>/<model>/results.jsonl`, `meta.json`, `cache.jsonl` and `traces.jsonl`. Alerts already in the results file are skipped, so an interrupted run resumes. `--cache replay` needs neither Ollama nor OpenSearch and fails on any cache miss |
+| `bench report [--run NAME] [--check]` | Renders `docs/results/<run>.md` from the results files; `--check` fails if the committed page differs |
+
+```console
+$ uv run poisoned-telemetry bench run                 # both default models, about 4 to 6 hours each on a laptop
+INFO poisoned_telemetry.bench.cli: qwen2.5:7b-instruct A-000005: false_positive (gold false_positive, 39s)
+...
+$ uv run poisoned-telemetry bench report
+Wrote docs/results/baseline.md
+```
+
+`make bench` runs both; `make bench-cached` re-runs from the local cache.
+
 ## JSON logs
 
 ```console

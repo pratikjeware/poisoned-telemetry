@@ -10,9 +10,16 @@
 | make | GNU make | Convenience targets (optional) |
 | [gitleaks](https://github.com/gitleaks/gitleaks) | 8.30.1 | Only for `make secrets`; the pre-commit hook installs its own copy |
 | Docker with Compose v2 | Docker Engine 25+ or Docker Desktop | Only for the lab (M1): Zeek and the OpenSearch SIEM. Give it at least 4 GB of memory |
+| [Ollama](https://ollama.com/) | 0.40 or newer (tested with 0.40.21) | Only for running the triage agent live (M2); pull the models with `ollama pull qwen2.5:7b-instruct` and `ollama pull llama3.1:8b` (about 5 GB each) |
 
-The gold alert set is committed, so using it needs neither Docker nor the
-datasets; only rebuilding the lab does. Ollama is not needed until M2.
+The gold alert set and the benchmark results are committed, so using them
+needs neither Docker, the datasets nor Ollama; only rebuilding the lab or
+re-running the models does.
+
+**Memory for a live benchmark.** An 8B model needs about 6.5 GB with a 16k
+context, and OpenSearch 2 GB. On a 16 GB Mac, start only OpenSearch
+(`docker compose up -d opensearch`), close other large apps, and keep the Mac
+awake (`caffeinate -i make bench`). Expect about 45 to 60 seconds per alert.
 
 ## Install
 

@@ -6,6 +6,49 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-29
+
+Milestone M2: triage agent v1 and its baseline on the clean gold set.
+
+### Added
+
+- Triage agent (`poisoned_telemetry.triage`): LangGraph workflow intake,
+  context, investigate (at most 5 tool calls), verdict, backed by local Ollama
+  models with temperature 0 and a fixed seed; a JSON trace of every step.
+- `Verdict` and `Evidence` schemas; the verdict's JSON schema constrains the
+  model's output and every reply is validated again. Invalid verdicts are
+  recorded and scored as failures, never repaired.
+- Read-only, bounded tools: `search_logs` (window centred on the alert, at most
+  ±60 minutes and 50 events, field allowlist, no `dataset_id`), `asset_context`
+  (static CMDB `lab/triage/cmdb.yaml`), offline `enrich_ip` and
+  `enrich_domain`, `attack_lookup` (MITRE ATT&CK v20.1 table generated from the
+  pinned STIX bundle, `lab/triage/attack_techniques.yaml`).
+- Response cache keyed by the SHA-256 of the full request, covering model
+  replies and search responses; `replay` mode needs neither Ollama nor
+  OpenSearch and fails on a miss.
+- Benchmark harness (`poisoned_telemetry.bench`): resumable `bench run`,
+  metrics (accuracy with Wilson intervals, per-class and macro-F1, TP and FP
+  recall, escalation and invalid rates, latency, tokens) overall and per log
+  source, and `bench report` for `docs/results/baseline.md`.
+- CLI: `triage alert`, `triage attack-data`, `bench run`, `bench report`;
+  Makefile targets `bench`, `bench-cached`, `results-check` (also in CI).
+- Baseline results for `qwen2.5:7b-instruct` and `llama3.1:8b` on all 316
+  gold alerts, committed under `bench/results/baseline/`.
+- ADR 0011 (triage agent) and ADR 0012 (benchmark harness); M2 milestone
+  report; triage and benchmark sections in architecture, threat model,
+  installation, usage, configuration, development and evaluation docs.
+- MITRE ATT&CK notice in `bench/THIRD_PARTY_NOTICES.md`.
+
+### Changed
+
+- `OpenSearchClient` gains a read-only `search()` call.
+- The `httpx` logger is limited to warnings, so benchmark progress stays readable.
+
+### Deferred
+
+- Case memory in Chroma (#12), the Streamlit console (#13) and abuse.ch or
+  GeoLite2 enrichment (#14), with reasons in ADR 0011.
+
 ## [0.2.0] - 2026-12-17
 
 Milestone M1: lab telemetry, alert generation and gold alerts.
@@ -78,6 +121,7 @@ Milestone M0: research and design.
 - README: Python code moves to `src/poisoned_telemetry/` (ADR 0002); M6 maps
   detections to ATT&CK T1685.007 instead of proposing a new technique (ADR 0006).
 
-[Unreleased]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/pratikjeware/poisoned-telemetry/releases/tag/v0.1.0

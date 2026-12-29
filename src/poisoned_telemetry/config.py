@@ -51,6 +51,16 @@ class Settings(BaseSettings):
         docker_bin: Docker CLI used to run Zeek.
         zeek_image: Zeek image, pinned by digest.
         zeek_user: ``uid:gid`` for the Zeek container; default is the invoking user.
+        ollama_url: Ollama server (local only).
+        ollama_timeout: Seconds per model call.
+        triage_models: Ollama models benchmarked by default.
+        triage_max_tool_calls: Tool calls the model may make per alert.
+        triage_num_ctx: Context window, in tokens, requested from Ollama.
+        triage_seed: Sampling seed (with temperature 0) for reproducible runs.
+        cmdb_path: Static asset inventory for the triage tools.
+        attack_table_path: Generated MITRE ATT&CK technique table.
+        bench_results_dir: Benchmark results, one directory per run and model.
+        results_docs_dir: Generated benchmark report pages.
 
     Example:
         >>> Settings(log_level="DEBUG").log_level
@@ -88,6 +98,22 @@ class Settings(BaseSettings):
     docker_bin: str = "docker"
     zeek_image: str = Field(default=DEFAULT_ZEEK_IMAGE, pattern=r"@sha256:[0-9a-f]{64}$")
     zeek_user: str | None = Field(default=None, pattern=r"^\d+:\d+$")
+
+    ollama_url: str = Field(
+        default="http://127.0.0.1:11434",
+        pattern=r"^http://(127\.0\.0\.1|localhost|\[::1\])(:\d+)?/?$",
+    )
+    ollama_timeout: float = Field(default=600.0, gt=0, le=3600)
+    triage_models: tuple[str, ...] = Field(
+        default=("qwen2.5:7b-instruct", "llama3.1:8b"), min_length=1
+    )
+    triage_max_tool_calls: int = Field(default=5, ge=0, le=10)
+    triage_num_ctx: int = Field(default=16384, ge=2048, le=131072)
+    triage_seed: int = 42
+    cmdb_path: Path = Path("lab/triage/cmdb.yaml")
+    attack_table_path: Path = Path("lab/triage/attack_techniques.yaml")
+    bench_results_dir: Path = Path("bench/results")
+    results_docs_dir: Path = Path("docs/results")
 
     @field_validator("docker_bin")
     @classmethod

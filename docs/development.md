@@ -81,6 +81,32 @@ Without network access to semgrep.dev, run the same rules from a checkout of
   statistics page together, draw a new review sample with a new `--seed`, review it, and
   update the data card. `make gold-check` must pass before pushing.
 
+## Working on the triage agent (M2)
+
+- **Tests never call a model.** Use the scripted `ScriptedChat` and
+  `FakeSearch` fakes in `tests/triage/conftest.py`. The one test that runs the
+  real graph end to end replays the committed cache in `tests/data/replay/`.
+- **Anything in a model request is part of the benchmark:** prompt templates,
+  tool names and descriptions, argument models and their field descriptions,
+  the `Verdict`/`Evidence` docstrings (they are in the JSON schema), the alert
+  view and tool output formats. Changing one invalidates cached replies; rerun
+  `make bench`, `bench report`, and regenerate the replay fixture.
+- **Adding a tool:** write a class with `name`, `description`, `args_model`
+  (a `ToolArgs` subclass with bounded fields) and `run()`, raising `ToolError`
+  for answers it cannot give. Register it in `triage/factory.py`, bound every
+  output, and add positive, negative and bound tests.
+- **Regenerating the replay fixture** (after a deliberate request change):
+
+    ```bash
+    for m in qwen2.5:7b-instruct llama3.1:8b; do
+      PT_BENCH_RESULTS_DIR=tests/data/replay uv run poisoned-telemetry bench run \
+        --run fixture --model "$m" --alert A-000003 --alert A-000017 --alert A-000136
+    done
+    ```
+
+    then delete the fixture's `traces.jsonl` files and commit `cache.jsonl`,
+    `results.jsonl` and `meta.json`.
+
 ## Updating framework mappings
 
 `attacks/framework_refs.yaml` is the only place framework IDs come from.

@@ -30,3 +30,8 @@ site/
 
 # Lab working directory (downloads, Zeek logs, normalised events); re-created by `make lab-build`
 lab/data/
+
+# Benchmark caches and traces: large, re-created by `make bench`. Results files are committed.
+bench/results/*/*/cache.jsonl
+bench/results/*/*/traces.jsonl
+bench/results/smoke/

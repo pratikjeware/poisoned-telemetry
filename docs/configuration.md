@@ -39,6 +39,26 @@ override both for a single run where offered.
 Changing the manifest, rules, pipeline, seed, cap or window changes the gold
 set; `make gold-check` shows whether the committed file is still current.
 
+## Triage agent and benchmark (M2)
+
+| Variable | Type | Default | Effect |
+|---|---|---|---|
+| `PT_OLLAMA_URL` | `http://127.0.0.1`, `localhost` or `[::1]`, optional port | `http://127.0.0.1:11434` | Ollama server; only a local address is accepted |
+| `PT_OLLAMA_TIMEOUT` | seconds, up to 3600 | `600` | Timeout of one model call |
+| `PT_TRIAGE_MODELS` | JSON list of model tags | `["qwen2.5:7b-instruct", "llama3.1:8b"]` | Models `bench run` uses when no `--model` is given; the first is the default for `triage alert` |
+| `PT_TRIAGE_MAX_TOOL_CALLS` | integer, 0 to 10 | `5` | Tool calls the model may make per alert (context lookups are not counted) |
+| `PT_TRIAGE_NUM_CTX` | integer, 2048 to 131072 | `16384` | Context window requested from Ollama |
+| `PT_TRIAGE_SEED` | integer | `42` | Sampling seed; temperature is always 0 |
+| `PT_CMDB_PATH` | path | `lab/triage/cmdb.yaml` | Static asset inventory for `asset_context`, `enrich_ip`, `enrich_domain` |
+| `PT_ATTACK_TABLE_PATH` | path | `lab/triage/attack_techniques.yaml` | Generated ATT&CK table for `attack_lookup` |
+| `PT_BENCH_RESULTS_DIR` | path | `bench/results` | Results, `meta.json`, cache and traces, one directory per run and model |
+| `PT_RESULTS_DOCS_DIR` | path | `docs/results` | Where `bench report` writes the results page |
+
+The agent's own bounds (alert view sizes, `search_logs` window, result and
+field limits, tokens per call) are constants in code, documented in
+[ADR 0011](decisions/0011-triage-agent.md): changing them changes the
+benchmark, so they are not runtime settings.
+
 No setting holds a secret: the lab SIEM listens on 127.0.0.1 without
 authentication ([ADR 0008](decisions/0008-lab-stack.md)). Later milestones add
 model and service settings here; secrets will only ever be read from the

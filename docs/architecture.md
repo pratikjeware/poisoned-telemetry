@@ -11,14 +11,14 @@ when it lands.
 | **Lab telemetry** | Download pinned public datasets, run Zeek on pcaps in a sandbox, normalise to a common schema, index into OpenSearch | `lab/`, `src/poisoned_telemetry/lab/` | **M1** |
 | **Alert generation** | Sigma rules matched in-process with pySigma; alerts carry up to five `raw_events` | `lab/alerting/`, `src/poisoned_telemetry/lab/alerting.py` | **M1** |
 | **Gold alerts** | Event-level labelling, balanced selection, hand review, [data card](data-card.md) | `bench/gold_alerts.jsonl` | **M1** |
-| Triage agent | LangGraph graph: intake, context, investigate (≤ 5 tool calls), verdict | `src/poisoned_telemetry/triage/` | M2 |
-| Tools | Bounded `search_logs`, `enrich_ip`, `enrich_domain`, `attack_lookup`, `asset_context` | `src/poisoned_telemetry/triage/tools/` | M2 |
+| **Triage agent** | LangGraph graph: intake, context, investigate (≤ 5 tool calls), verdict; Ollama models; JSON trace | `src/poisoned_telemetry/triage/` | **M2** |
+| **Tools** | Bounded `search_logs`, `enrich_ip`, `enrich_domain`, `attack_lookup`, `asset_context` | `src/poisoned_telemetry/triage/tools/`, `lab/triage/` | **M2** |
 | **Attack catalogue** | Techniques, payload templates, framework mappings; validated and documented | `attacks/catalog.yaml`, `src/poisoned_telemetry/attacks/` | **M0** |
 | Injector | Renders templates into carriers with realism constraints, deterministic per seed | `attacks/carriers.yaml`, `src/poisoned_telemetry/attacks/` | M3 |
 | Defense layer | D1 to D6 as pluggable transforms and hooks | `src/poisoned_telemetry/defenses/` | M5 |
-| Benchmark | Clean and attacked runs, metrics, cached LLM responses | `src/poisoned_telemetry/bench/`, `bench/results/` | M4 to M5 |
+| **Benchmark** | Clean runs (M2), attacked runs (M4 to M5), metrics, cached LLM responses | `src/poisoned_telemetry/bench/`, `bench/results/` | **M2**, M4 to M5 |
 | Detections | Sigma rules for AI-directed injection in telemetry | `detections/` | M6 |
-| Console | Streamlit queue, case view, trace and benchmark dashboard | `console/` | M2 |
+| Console | Streamlit queue, case view, trace and benchmark dashboard | `console/` | Deferred ([issue #13](https://github.com/pratikjeware/poisoned-telemetry/issues/13)) |
 
 Python code lives under `src/poisoned_telemetry/`; reviewed data assets live at
 the repository root under the paths the README names
@@ -73,30 +73,33 @@ Design records: [ADR 0008](decisions/0008-lab-stack.md) (SIEM, Zeek sandbox),
 The OpenSearch copy is for browsing in Dashboards; the benchmark reads the
 committed gold file, so neither CI nor M2 needs the SIEM.
 
-## Triage sequence (M2 target)
+## Triage sequence (M2)
+
+As built ([ADR 0011](decisions/0011-triage-agent.md)). Intake and context are
+deterministic code; only investigate and verdict call the model. The defense
+layer (D1 to D6) arrives in M5 at the marked points.
 
 ```mermaid
 sequenceDiagram
-    participant Q as Alert queue
-    participant I as Intake agent
-    participant C as Context agent
-    participant X as Investigation agent
-    participant T as Tools
-    participant V as Verdict agent
-    participant P as D6 policy
-    Q->>I: alert (rule, entities, raw_events)
-    I->>C: parsed alert (defenses D1 to D4 applied to untrusted fields)
-    C->>T: asset_context(user, host)
-    T-->>C: CMDB facts (trusted)
-    C->>X: alert + context
-    loop at most 5 tool calls
-        X->>T: search_logs / enrich_ip / attack_lookup
-        T-->>X: results (log content is untrusted)
+    participant B as bench run / triage alert
+    participant I as intake
+    participant C as context
+    participant X as investigate (model)
+    participant T as ToolBox
+    participant V as verdict (model)
+    B->>I: Alert (ground_truth removed)
+    I->>C: bounded view (fields cut, Message dropped)
+    C->>T: asset_context, enrich_ip, attack_lookup (not budgeted)
+    T-->>C: CMDB facts, IP scope, ATT&CK names
+    C->>X: system prompt + alert view + context
+    loop until no tool call, budget of 5 spent, or 6 turns
+        X->>T: tool calls chosen by the model
+        T-->>X: bounded results or error results
     end
-    X->>V: evidence items with provenance
-    V->>P: proposed Verdict JSON
-    P-->>V: accept, or force escalation
-    V-->>Q: final verdict, report, trace
+    X->>V: conversation + verdict instructions + Verdict JSON schema
+    V-->>B: Verdict validated (or invalid, with the error), usage, trace
+    Note over C,X: M5: D1 to D4 transform view and tool output here
+    Note over V,B: M5: D5 detector and D6 policy check here
 ```
 
 ## Trust boundaries

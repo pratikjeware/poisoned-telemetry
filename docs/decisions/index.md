@@ -16,6 +16,8 @@ immutable once accepted; a later ADR supersedes an earlier one.
 | [0008](0008-lab-stack.md) | Lab stack: OpenSearch, Zeek sandbox, REST client | Accepted |
 | [0009](0009-sigma-alerting.md) | Sigma alerting in-process with pySigma | Accepted |
 | [0010](0010-labelling-and-gold-set.md) | Ground-truth labelling and gold-set selection | Accepted |
+| [0011](0011-triage-agent.md) | Triage agent: LangGraph workflow, Ollama client and bounded tools | Accepted |
+| [0012](0012-benchmark-harness.md) | Benchmark harness: outcomes, metrics, cache and committed results | Accepted |
 
 To add one, copy the structure of an existing record (Context, Decision,
 Consequences, Alternatives considered), number it sequentially and add it to

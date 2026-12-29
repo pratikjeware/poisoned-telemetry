@@ -43,6 +43,8 @@ jobs:
         run: make coverage
       - name: Catalogue and generated reference pages
         run: make catalog
+      - name: Results page matches committed benchmark results
+        run: make results-check
 
   security:
     name: Security scans

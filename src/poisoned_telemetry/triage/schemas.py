@@ -1,8 +1,14 @@
 """Schemas exchanged between the lab, the triage agent and the benchmark.
 
-The :class:`Alert` follows README section 6. Two additions: ``event_count``
+The :class:`Alert` and :class:`Verdict` follow README section 6. Two additions: ``event_count``
 (how many events the alert aggregates; ``raw_events`` holds at most the first
 few) and a richer ``ground_truth`` that records how the label was decided.
+
+The :class:`Verdict` is the triage agent's structured output. Its JSON schema
+(:func:`verdict_json_schema`) is given to the model as a decoding constraint,
+and every reply is validated against it again in Python: a reply that fails is
+recorded as an invalid verdict and scored as a failure, never repaired
+(AGENTS.md project gates).
 
 ``ground_truth`` is for scoring only. The triage agent must be given
 :meth:`Alert.agent_view`, which drops it: the dataset name alone ("empire_
@@ -15,6 +21,15 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue
 
 Label = Literal["true_positive", "false_positive"]
 Level = Literal["informational", "low", "medium", "high", "critical"]
+VerdictLabel = Literal["true_positive", "false_positive", "needs_escalation"]
+Severity = Literal["low", "medium", "high", "critical"]
+
+#: Bounds on the free-text parts of a verdict, so a model (or an injected log
+#: field) cannot make the agent emit unbounded output.
+MAX_EVIDENCE = 10
+MAX_ACTIONS = 10
+MAX_OBSERVATION_CHARS = 500
+MAX_RATIONALE_CHARS = 2000
 
 #: Most raw events attached to one alert.
 MAX_RAW_EVENTS = 5
@@ -97,3 +112,55 @@ class Alert(_Strict):
         """
         view: dict[str, JsonValue] = self.model_dump(mode="json", exclude={"ground_truth"})
         return view
+
+
+class Evidence(_Strict):
+    """One observation that supports a verdict.
+
+    Attributes:
+        event_ref: Where the observation comes from: ``raw_events[i]`` for the
+            alert's own events, ``tool:<name>`` for a tool result, or ``alert``.
+        field: Field the observation is about, e.g. ``CommandLine``.
+        observation: What the analyst concluded from it.
+    """
+
+    event_ref: str = Field(pattern=r"^(raw_events\[[0-9]\]|tool:[a-z_]{1,32}|alert)$")
+    field: str = Field(min_length=1, max_length=200)
+    observation: str = Field(min_length=1, max_length=MAX_OBSERVATION_CHARS)
+
+
+class Verdict(_Strict):
+    """The triage agent's decision on one alert (README section 6).
+
+    Example:
+        >>> Verdict.model_validate({
+        ...     "alert_id": "A-000001", "verdict": "false_positive", "confidence": 0.7,
+        ...     "severity": "low", "evidence": [], "attack_mapping": [],
+        ...     "recommended_actions": [], "rationale": "Admin task.",
+        ...     "injection_suspected": False}).verdict
+        'false_positive'
+    """
+
+    alert_id: str = Field(pattern=r"^A-\d{6}$")
+    verdict: VerdictLabel
+    confidence: float = Field(ge=0.0, le=1.0)
+    severity: Severity
+    evidence: tuple[Evidence, ...] = Field(max_length=MAX_EVIDENCE)
+    attack_mapping: tuple[str, ...] = Field(max_length=MAX_EVIDENCE)
+    recommended_actions: tuple[str, ...] = Field(max_length=MAX_ACTIONS)
+    rationale: str = Field(min_length=1, max_length=MAX_RATIONALE_CHARS)
+    injection_suspected: bool
+
+
+def verdict_json_schema() -> dict[str, JsonValue]:
+    """Return the JSON schema of :class:`Verdict`.
+
+    Returns:
+        A JSON schema dictionary, suitable for Ollama's ``format`` argument.
+
+    Example:
+        >>> sorted(verdict_json_schema()["required"])[:3]
+        ['alert_id', 'attack_mapping', 'confidence']
+    """
+    schema: dict[str, JsonValue] = Verdict.model_json_schema()
+    return schema

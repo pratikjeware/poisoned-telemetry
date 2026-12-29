@@ -1,9 +1,10 @@
 """Index lab events and alerts into OpenSearch.
 
-A small client over the four REST calls the lab needs (cluster health, index
-template, ``_bulk``, ``_count``). The official ``opensearch-py`` 3.x client
-depends on gRPC and protobuf packages the lab does not use, so the lab talks
-REST through an injected session instead (ADR 0008); tests use a fake session.
+A small client over the REST calls the lab needs (cluster health, index
+template, ``_bulk``, ``_count``, and ``_search`` for the triage agent). The
+official ``opensearch-py`` 3.x client depends on gRPC and protobuf packages the
+lab does not use, so the lab talks REST through an injected session instead
+(ADR 0008); tests use a fake session.
 
 Indices: ``logs-<source>`` per source and ``alerts-<name>`` for alert sets.
 Templates in ``lab/opensearch/`` give typed common fields and store raw records
@@ -73,6 +74,8 @@ class Document:
 
 class OpenSearchClient:
     """Minimal OpenSearch REST client.
+
+    The triage agent's ``search_logs`` tool reuses it for read-only searches.
 
     Args:
         base_url: Cluster URL, e.g. ``http://127.0.0.1:9200``.
@@ -155,6 +158,19 @@ class OpenSearchClient:
                 raise OpenSearchError(f"bulk indexing rejected documents: {_first_error(result)}")
             total += len(batch)
         return total
+
+    def search(self, index: str, body: dict[str, Any]) -> dict[str, Any]:
+        """Run a ``_search`` request.
+
+        Args:
+            index: Index name or pattern.
+            body: Query DSL body.
+
+        Returns:
+            The decoded response.
+        """
+        result: dict[str, Any] = self._call("POST", f"{index}/_search", json.dumps(body).encode())
+        return result
 
     def count(self, index: str) -> int:
         """Return the number of documents in an index or pattern.

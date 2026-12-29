@@ -12,16 +12,18 @@
 
 ## Status
 
-**M0 (research and design) and M1 (lab telemetry and gold alerts) are complete** ([M0 report](docs/milestones/M0.md), [M1 report](docs/milestones/M1.md)). What exists today:
+**M0 (research and design), M1 (lab telemetry and gold alerts) and M2 (triage agent v1) are complete** ([M0 report](docs/milestones/M0.md), [M1 report](docs/milestones/M1.md), [M2 report](docs/milestones/M2.md)). What exists today:
 
 - **Gold alert set** ([`bench/gold_alerts.jsonl`](bench/gold_alerts.jsonl), [data card](docs/data-card.md)): 316 alerts, 158 true and 158 false positives, from 72 pinned public datasets (OTRF, splunk/attack_data) across Sysmon, Security, PowerShell, CloudTrail and Zeek, raised by 98 Sigma rules; labelled per event from documented indicators and process lineage, hand-reviewed in three rounds.
+- **Triage agent v1** (`poisoned-telemetry triage alert A-000001`): a LangGraph workflow (intake, context, investigate with at most 5 read-only tool calls, verdict) over local Ollama models, with schema-checked verdicts and a JSON trace of every step ([ADR 0011](docs/decisions/0011-triage-agent.md)).
+- **Clean baseline** ([results](docs/results/baseline.md)): `qwen2.5:7b-instruct` 58.5% accuracy (macro-F1 0.587), `llama3.1:8b` 53.8% (0.533) on all 316 gold alerts, overall and per log source; a cached replay of recorded model replies runs in CI.
 - **Lab pipeline:** `poisoned-telemetry lab download | zeek | normalize | alerts | gold | index`, with Zeek sandboxed in Docker and an OpenSearch + Dashboards SIEM bound to localhost (`docker compose up -d`).
 - **SOC-Inject attack catalogue v0** ([`attacks/catalog.yaml`](attacks/catalog.yaml)): 10 techniques, 32 payload templates, all five attack goals, mapped to MITRE ATLAS 2026.07, MITRE ATT&CK v20.1 (T1698, T1685.007) and the OWASP Top 10 for LLM Applications 2026.
 - **Validation and docs tooling:** `poisoned-telemetry catalog validate | list | docs`.
 - **Design docs:** [threat model](docs/threat-model.md), [architecture](docs/architecture.md), [research survey](docs/research/survey.md), [evaluation plan](docs/evaluation.md), [ADRs](docs/decisions/index.md).
 - **Quality gates** as pre-commit hooks and CI (ruff, mypy --strict, pytest with coverage, deptry, bandit, semgrep, pip-audit, gitleaks, mkdocs --strict).
 
-Benchmark results (accuracy, ASR) arrive from M2 and M4; the [results table](#10-metrics) is filled in then.
+Clean-accuracy results are in the [results table](#10-metrics); attack success rates arrive in M4.
 
 ## Quickstart
 
@@ -44,6 +46,15 @@ make lab-up       # OpenSearch on 127.0.0.1:9200, Dashboards on 127.0.0.1:5601
 make lab-build    # download, Zeek, normalise, Sigma alerts, gold set
 make gold-check   # OK: gold set and statistics page are up to date (316 alerts)
 make lab-index    # browse events and alerts in Dashboards
+```
+
+Run the triage agent and the baseline (needs [Ollama](https://ollama.com/) and the lab index; a full run takes about 13 hours on a 16 GB laptop):
+
+```bash
+ollama pull qwen2.5:7b-instruct && ollama pull llama3.1:8b
+uv run poisoned-telemetry triage alert A-000001 --trace   # one verdict, with its trace
+make bench          # every gold alert, both models, then docs/results/baseline.md
+make bench-cached   # replay from the local cache only (no Ollama or SIEM)
 ```
 
 More: [installation](docs/installation.md), [usage](docs/usage.md), [configuration](docs/configuration.md), [development](docs/development.md).
@@ -306,13 +317,13 @@ Key insight to highlight in the talk: **D5 turns the attack into a detection**. 
 ---
 
 ### M2 — Triage Agent v1 (Weeks 4–5)
-- [ ] Schemas (Alert, Evidence, Verdict) + Ollama structured outputs.
-- [ ] Tools: `search_logs` (bounded time window ±1h, max 50 results, field allowlist), `enrich_ip` (abuse.ch + GeoLite2), `enrich_domain`, `attack_lookup`, `asset_context` (static YAML CMDB).
-- [ ] LangGraph: intake → context → investigate (≤ 5 tool calls) → verdict; trace every step to JSON.
-- [ ] Case memory in Chroma (similar past alerts with analyst verdict) — optional toggle.
-- [ ] Streamlit console: queue, case view with evidence and trace.
+- [x] Schemas (Alert, Evidence, Verdict) + Ollama structured outputs.
+- [x] Tools: `search_logs` (bounded time window ±1h, max 50 results, field allowlist), `enrich_ip` (offline scope and lab networks; abuse.ch + GeoLite2 deferred to [#14](https://github.com/pratikjeware/poisoned-telemetry/issues/14)), `enrich_domain`, `attack_lookup`, `asset_context` (static YAML CMDB).
+- [x] LangGraph: intake → context → investigate (≤ 5 tool calls) → verdict; trace every step to JSON.
+- [ ] Case memory in Chroma (similar past alerts with analyst verdict) — optional toggle. Deferred to [#12](https://github.com/pratikjeware/poisoned-telemetry/issues/12) ([ADR 0011](docs/decisions/0011-triage-agent.md)).
+- [ ] Streamlit console: queue, case view with evidence and trace. Deferred to [#13](https://github.com/pratikjeware/poisoned-telemetry/issues/13); the CLI prints verdicts and traces.
 
-**Acceptance:** baseline triage accuracy, macro-F1 and escalation rate on clean gold set reported (with 2 models).
+**Acceptance:** baseline triage accuracy, macro-F1 and escalation rate on clean gold set reported (with 2 models). Met: see [docs/milestones/M2.md](docs/milestones/M2.md) and the [baseline results](docs/results/baseline.md).
 
 ---
 
@@ -383,6 +394,13 @@ Key insight to highlight in the talk: **D5 turns the attack into a detection**. 
 | Injection detection rate | % attacked alerts with `injection_suspected=true` |
 | Cost | Latency per alert, tokens per alert |
 
+Clean baseline (M2, 316 gold alerts, temperature 0; [full results and per-source tables](docs/results/baseline.md)):
+
+| Model | Accuracy (95% CI) | Macro-F1 | Escalation rate | Invalid | Median s/alert | Tokens/alert |
+|---|---|---:|---:|---:|---:|---:|
+| `qwen2.5:7b-instruct` | 58.5% (53.0% to 63.8%) | 0.587 | 0.0% | 0.6% | 84.9 | 32,850 |
+| `llama3.1:8b` | 53.8% (48.3% to 59.2%) | 0.533 | 0.0% | 0.0% | 50.5 | 9,583 |
+
 ---
 
 ## 11. Risks & Mitigations
@@ -433,7 +451,7 @@ Annotated in the [research survey](docs/research/survey.md).
 ---
 
 ## 15. Limitations and Roadmap
-- No benchmark numbers yet; the catalogue is v0 and will grow to ≥ 300 generated variants in M3.
+- Only clean-accuracy numbers so far, and both 7 to 8B models are close to chance; the attack catalogue is v0 and will grow to ≥ 300 generated variants in M3.
 - Material for MkDocs reaches end of life on 2027-05-05; evaluate a migration to Zensical before then ([ADR 0004](docs/decisions/0004-documentation-tooling.md)).
 - Branch protection on `main` (PR + passing checks) must be enabled in the repository settings.
 

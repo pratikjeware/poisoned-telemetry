@@ -7,7 +7,7 @@ PKG := src/poisoned_telemetry
 SEMGREP_VERSION := 1.188.0
 
 .PHONY: help install format lint typecheck test coverage catalog security sast audit secrets docs docs-serve check clean \
-	lab-up lab-down lab-build lab-index gold-check
+	lab-up lab-down lab-build lab-index gold-check bench bench-cached results-check
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -57,7 +57,10 @@ docs: ## Build the documentation site in strict mode
 docs-serve: ## Serve the docs locally with live reload
 	$(RUN) mkdocs serve
 
-check: lint typecheck coverage catalog security docs ## Every quality gate, as in CI
+results-check: ## Fail if the committed results page differs from the committed results files
+	$(RUN) poisoned-telemetry bench report --check
+
+check: lint typecheck coverage catalog results-check security docs ## Every quality gate, as in CI
 
 lab-up: ## Start the lab OpenSearch and Dashboards (127.0.0.1 only)
 	docker compose up -d
@@ -76,3 +79,11 @@ gold-check: ## Fail if the committed gold set or its statistics page is stale (n
 
 clean: ## Remove caches and build output
 	rm -rf .mypy_cache .ruff_cache .pytest_cache .coverage htmlcov site dist build
+
+bench: ## Run the baseline benchmark live (needs Ollama and `make lab-up`; hours), then the report
+	$(RUN) poisoned-telemetry bench run
+	$(RUN) poisoned-telemetry bench report
+
+bench-cached: ## Re-run the benchmark from the local cache only (no Ollama or SIEM), then the report
+	$(RUN) poisoned-telemetry bench run --cache replay
+	$(RUN) poisoned-telemetry bench report
