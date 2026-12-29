@@ -314,6 +314,52 @@ def _cloudtrail_fields(record: Record, where: str) -> dict[str, object] | str:
     }
 
 
+# --- Single records ------------------------------------------------------------
+
+_ZEEK_LOGS = {source: log for log, source in reversed(_ZEEK_SOURCES.items())}
+
+
+def parse_record(source: Source, record: Record, event_id: str, dataset_id: str) -> LogEvent:
+    """Parse one raw record of a known source, as :func:`normalize_dataset` would.
+
+    Used to re-check records after a field was changed (SOC-Inject variants).
+
+    Args:
+        source: Log source the record belongs to.
+        record: The raw record.
+        event_id: ID to give the event.
+        dataset_id: Dataset to attribute it to.
+
+    Returns:
+        The event.
+
+    Raises:
+        NormalizeError: If the record is not a valid record of ``source``.
+    """
+    where = f"{dataset_id}:{event_id}"
+    if source in _ZEEK_LOGS:
+        fields = _zeek_fields(_ZEEK_LOGS[source])(record, where)
+    elif source is Source.AWS_CLOUDTRAIL:
+        fields = _cloudtrail_fields(record, where)
+    else:
+        record = type_windows_record(record)
+        fields = _windows_fields(record, where)
+    if isinstance(fields, str) or fields["source"] is not source:
+        raise NormalizeError(f"{where}: not a {source} record")
+    return _to_event(record, fields, event_id, dataset_id, where)
+
+
+def _to_event(
+    record: Record, fields: dict[str, object], event_id: str, dataset_id: str, where: str
+) -> LogEvent:
+    try:
+        return LogEvent.model_validate(
+            {"event_id": event_id, "dataset_id": dataset_id, "raw": record, **fields}
+        )
+    except ValidationError as exc:
+        raise NormalizeError(f"{where}: {exc}") from exc
+
+
 # --- Reading ------------------------------------------------------------------
 
 
@@ -390,17 +436,8 @@ def normalize_dataset(
             if isinstance(fields, str):
                 result.skipped[fields] += 1
                 continue
-            try:
-                event = LogEvent.model_validate(
-                    {
-                        "event_id": _event_id(dataset.id, file_key, ordinal),
-                        "dataset_id": dataset.id,
-                        "raw": record,
-                        **fields,
-                    }
-                )
-            except ValidationError as exc:
-                raise NormalizeError(f"{where}: {exc}") from exc
+            event_id = _event_id(dataset.id, file_key, ordinal)
+            event = _to_event(record, fields, event_id, dataset.id, where)
             result.events.append(event)
             if len(result.events) > limits.max_events:
                 raise NormalizeError(f"{dataset.id}: more than {limits.max_events} events")

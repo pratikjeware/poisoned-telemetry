@@ -43,6 +43,8 @@ jobs:
         run: make coverage
       - name: Catalogue and generated reference pages
         run: make catalog
+      - name: SOC-Inject suite is reproduced exactly
+        run: make attack-check
       - name: Results page matches committed benchmark results
         run: make results-check
 

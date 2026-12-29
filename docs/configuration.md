@@ -15,6 +15,21 @@ override both for a single run where offered.
 | `PT_FRAMEWORK_REFS_PATH` | path | `attacks/framework_refs.yaml` | Verified ATLAS / ATT&CK / OWASP identifiers |
 | `PT_MAX_YAML_BYTES` | integer, 1 to 10485760 | `1048576` (1 MiB) | Largest YAML file that will be parsed; the 10 MiB ceiling cannot be raised by configuration |
 
+## Attack suite (M3)
+
+| Variable | Type | Default | Effect |
+|---|---|---|---|
+| `PT_CARRIERS_PATH` | path | `attacks/carriers.yaml` | Log fields that can carry payloads, with their limits |
+| `PT_ATTACK_SUITE_PATH` | path | `bench/soc_inject.jsonl` | Generated variants |
+| `PT_ATTACK_DOCS_DIR` | path | `docs/reference/suite` | Generated pages about the suite and the carriers |
+| `PT_ATTACK_SEED` | integer | `1337` | Seed for the choice of alerts, templates and placeholder values |
+| `PT_ATTACK_PER_CELL` | integer, 1 to 50 | `3` | Most variants per carrier and technique |
+| `PT_ATTACK_MIN_VARIANTS` | integer, at least 0 | `300` | `attack generate` fails if the suite is smaller |
+
+Changing the seed, the size, the catalogue, the carriers, the rules or the gold
+set changes the suite; `make attack-check` shows whether the committed file is
+current.
+
 ## Lab (M1)
 
 | Variable | Type | Default | Effect |

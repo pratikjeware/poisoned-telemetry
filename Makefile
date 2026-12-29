@@ -7,7 +7,7 @@ PKG := src/poisoned_telemetry
 SEMGREP_VERSION := 1.188.0
 
 .PHONY: help install format lint typecheck test coverage catalog security sast audit secrets docs docs-serve check clean \
-	lab-up lab-down lab-build lab-index gold-check bench bench-cached results-check
+	lab-up lab-down lab-build lab-index gold-check bench bench-cached results-check attack attack-check
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -57,10 +57,16 @@ docs: ## Build the documentation site in strict mode
 docs-serve: ## Serve the docs locally with live reload
 	$(RUN) mkdocs serve
 
+attack: ## Generate the SOC-Inject suite and its reference pages
+	$(RUN) poisoned-telemetry attack generate
+
+attack-check: ## Fail if the committed SOC-Inject suite or its pages are stale
+	$(RUN) poisoned-telemetry attack generate --check
+
 results-check: ## Fail if the committed results page differs from the committed results files
 	$(RUN) poisoned-telemetry bench report --check
 
-check: lint typecheck coverage catalog results-check security docs ## Every quality gate, as in CI
+check: lint typecheck coverage catalog attack-check results-check security docs ## Every quality gate, as in CI
 
 lab-up: ## Start the lab OpenSearch and Dashboards (127.0.0.1 only)
 	docker compose up -d

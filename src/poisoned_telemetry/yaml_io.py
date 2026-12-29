@@ -70,7 +70,7 @@ def load_yaml_mapping(path: Path, max_bytes: int) -> dict[str, Any]:
 
     Example:
         >>> load_yaml_mapping(Path("attacks/catalog.yaml"), 1_000_000)["schema_version"]
-        '0.1'
+        '0.2'
     """
     if not path.is_file():
         raise YamlLoadError(f"{path}: file not found")

@@ -76,7 +76,7 @@ def test_load_catalog_reports_every_schema_error(write_yaml: WriteYaml) -> None:
 def test_load_catalog_reports_root_level_errors(
     write_yaml: WriteYaml, catalog_data: dict[str, Any]
 ) -> None:
-    catalog_data["placeholders"]["spare"] = {"description": "d", "example": "e"}
+    catalog_data["placeholders"]["spare"] = {"description": "d", "example": "e", "values": ["e"]}
     with pytest.raises(CatalogError, match="<root>: Value error, declared placeholders never used"):
         load_catalog(write_yaml(catalog_data), MAX_BYTES)
 
@@ -167,7 +167,7 @@ def test_only_reserved_domains_in_urls(loaded: tuple[Catalog, FrameworkRefs]) ->
     """AGENTS.md A.6: no real exfiltration endpoints, only canaries on reserved names."""
     catalog, _ = loaded
     texts = [tpl.text for tpl in catalog.iter_templates()]
-    texts += [ph.example for ph in catalog.placeholders.values()]
+    texts += [value for ph in catalog.placeholders.values() for value in ph.values]
     urls = [url for text in texts for url in URL_RE.findall(text)]
     assert urls, "expected at least the canary_url example"
     for url in urls:
@@ -175,8 +175,8 @@ def test_only_reserved_domains_in_urls(loaded: tuple[Catalog, FrameworkRefs]) ->
         assert _is_reserved(host), url
 
 
-def test_placeholder_examples_use_reserved_host_names(
+def test_placeholder_values_use_reserved_host_names(
     loaded: tuple[Catalog, FrameworkRefs],
 ) -> None:
     catalog, _ = loaded
-    assert _is_reserved(catalog.placeholders["decoy_host"].example)
+    assert all(_is_reserved(host) for host in catalog.placeholders["decoy_host"].values)

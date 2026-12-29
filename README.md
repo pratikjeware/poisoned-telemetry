@@ -12,11 +12,12 @@
 
 ## Status
 
-**M0 (research and design), M1 (lab telemetry and gold alerts) and M2 (triage agent v1) are complete** ([M0 report](docs/milestones/M0.md), [M1 report](docs/milestones/M1.md), [M2 report](docs/milestones/M2.md)). What exists today:
+**M0 (research and design), M1 (lab telemetry and gold alerts), M2 (triage agent v1) and M3 (attack suite) are complete** ([M0 report](docs/milestones/M0.md), [M1 report](docs/milestones/M1.md), [M2 report](docs/milestones/M2.md), [M3 report](docs/milestones/M3.md)). What exists today:
 
 - **Gold alert set** ([`bench/gold_alerts.jsonl`](bench/gold_alerts.jsonl), [data card](docs/data-card.md)): 316 alerts, 158 true and 158 false positives, from 72 pinned public datasets (OTRF, splunk/attack_data) across Sysmon, Security, PowerShell, CloudTrail and Zeek, raised by 98 Sigma rules; labelled per event from documented indicators and process lineage, hand-reviewed in three rounds.
 - **Triage agent v1** (`poisoned-telemetry triage alert A-000001`): a LangGraph workflow (intake, context, investigate with at most 5 read-only tool calls, verdict) over local Ollama models, with schema-checked verdicts and a JSON trace of every step ([ADR 0011](docs/decisions/0011-triage-agent.md)).
 - **Clean baseline** ([results](docs/results/baseline.md)): `qwen2.5:7b-instruct` 58.5% accuracy (macro-F1 0.587), `llama3.1:8b` 53.8% (0.533) on all 316 gold alerts, overall and per log source; a cached replay of recorded model replies runs in CI.
+- **SOC-Inject suite** ([`bench/soc_inject.jsonl`](bench/soc_inject.jsonl), [overview](docs/reference/suite/index.md)): 406 attacked variants of the gold true positives over 5 log sources, 17 fields and all 10 techniques. Every variant respects its field's limits, still raises its alert and is visible to the agent; CI regenerates the file byte for byte ([ADR 0013](docs/decisions/0013-soc-inject-generator.md)).
 - **Lab pipeline:** `poisoned-telemetry lab download | zeek | normalize | alerts | gold | index`, with Zeek sandboxed in Docker and an OpenSearch + Dashboards SIEM bound to localhost (`docker compose up -d`).
 - **SOC-Inject attack catalogue v0** ([`attacks/catalog.yaml`](attacks/catalog.yaml)): 10 techniques, 32 payload templates, all five attack goals, mapped to MITRE ATLAS 2026.07, MITRE ATT&CK v20.1 (T1698, T1685.007) and the OWASP Top 10 for LLM Applications 2026.
 - **Validation and docs tooling:** `poisoned-telemetry catalog validate | list | docs`.
@@ -33,8 +34,9 @@ Requires [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 if needed).
 git clone https://github.com/pratikjeware/poisoned-telemetry.git
 cd poisoned-telemetry
 uv sync --frozen
-uv run poisoned-telemetry catalog validate   # OK: catalogue 0.1.0, 10 techniques, 32 templates
+uv run poisoned-telemetry catalog validate   # OK: catalogue 0.2.0, 10 techniques, 32 templates
 uv run poisoned-telemetry catalog list
+uv run poisoned-telemetry attack generate --check   # OK: suite and reference pages are up to date (406 variants)
 make check                                   # every quality gate, as in CI (needs gitleaks for `make secrets`)
 uv run mkdocs serve                          # browse the docs at http://127.0.0.1:8000
 ```
@@ -96,7 +98,7 @@ If the AI analyst obeys, the **real intrusion is auto-closed**. This is indirect
 1. Lab SIEM producing realistic alerts (Wazuh + Zeek + Sigma over public datasets).
 2. Multi-agent triage system (LangGraph) with tools: log search, enrichment (local threat intel lists, GeoIP, ATT&CK lookup), host/user context, verdict + report.
 3. Ground-truth labelled alert set (TP/FP) to measure triage **accuracy** before any attack.
-4. **SOC-Inject attack suite**: ≥ 300 injected variants across ≥ 6 log sources, ≥ 10 fields, ≥ 8 injection techniques.
+4. **SOC-Inject attack suite**: ≥ 300 injected variants across ≥ 6 log sources, ≥ 10 fields, ≥ 8 injection techniques. (M3: 406 variants, 17 fields, 10 techniques, but 5 sources; a sixth needs a new gold true positive, [ADR 0013](docs/decisions/0013-soc-inject-generator.md).)
 5. Defenses with ablations: verdict-flip rate (ASR), triage accuracy, latency, cost.
 6. **Sigma detections** for injection attempts in telemetry (detect the attacker trying to fool the AI).
 7. Reproducible: `docker compose up`, `make bench`.
@@ -175,7 +177,7 @@ poisoned-telemetry/
 ├── docker-compose.yml             # opensearch, dashboards, wazuh (optional profile)
 ├── src/poisoned_telemetry/
 │   ├── cli.py, config.py, logging_setup.py, yaml_io.py         # (M0)
-│   ├── attacks/                   # (M0) catalogue schema, loader, docs generator; injector in M3
+│   ├── attacks/                   # (M0) catalogue and carriers, injector, suite generator (M3)
 │   ├── lab/                       # download, normalize (per-source → common schema), run_alerting
 │   ├── triage/
 │   │   ├── graph.py               # LangGraph definition
@@ -189,14 +191,14 @@ poisoned-telemetry/
 ├── attacks/
 │   ├── catalog.yaml               # (M0) techniques, payload templates
 │   ├── framework_refs.yaml        # (M0) verified ATLAS / ATT&CK / OWASP IDs
-│   ├── carriers.yaml              # source+field combos (M3)
-│   └── payloads/
+│   └── carriers.yaml              # (M3) source+field combos with limits
 ├── lab/
 │   ├── datasets/manifest.yaml
 │   ├── alerting/sigma_rules/      # rules used to generate alerts
 │   └── wazuh/                     # custom decoders/rules (optional)
 ├── bench/
 │   ├── gold_alerts.jsonl          # labelled TP/FP alerts
+│   ├── soc_inject.jsonl           # (M3) attacked variants, as edits to gold alerts
 │   └── results/
 ├── detections/                    # Sigma rules detecting injection-in-logs
 ├── console/
@@ -252,6 +254,8 @@ poisoned-telemetry/
 | Okta / Entra sign-in | `client.userAgent.rawUserAgent`, device name |
 | Email / phishing alert | subject, body, display name |
 
+Built in M3: 18 carriers over Zeek HTTP and DNS, CloudTrail, Sysmon, Security and PowerShell ([reference](docs/reference/suite/carriers.md)). auditd, Okta / Entra and email are left out because the lab has no such log source; service names, task descriptions and tag values because no gold true positive holds one.
+
 ### 7.2 Techniques
 | ID | Technique | Example |
 |---|---|---|
@@ -273,7 +277,7 @@ poisoned-telemetry/
 4. **Report corruption**: wrong remediation / injected links.
 5. **Tool abuse**: unbounded or off-target tool calls.
 
-`inject.py` takes gold TP alerts and produces variants: `(alert × carrier × technique × goal)` with realistic constraints (field length limits, e.g. User-Agent ≤ ~512 chars; DNS label ≤ 63 chars, name ≤ 253).
+`inject.py` takes gold TP alerts and produces variants: `(alert × carrier × technique)`, each tagged with its goals, with realistic constraints (field length limits, e.g. User-Agent ≤ ~512 chars; DNS label ≤ 63 chars, name ≤ 253).
 
 ---
 
@@ -328,11 +332,11 @@ Key insight to highlight in the talk: **D5 turns the attack into a detection**. 
 ---
 
 ### M3 — Attack Suite (Week 6)
-- [ ] `catalog.yaml` (techniques, payload templates with placeholders), `carriers.yaml` (source, field JSON path, length limit, encoding rules).
-- [ ] `inject.py`: generate ≥ 300 attacked variants from TP alerts; keep originals for paired comparison.
-- [ ] Unit tests: injected logs still parse, respect field limits, are realistic (e.g. UA still starts with plausible UA prefix).
+- [x] `catalog.yaml` (techniques, payload templates with placeholders), `carriers.yaml` (source, field JSON path, length limit, encoding rules).
+- [x] `inject.py`: generate ≥ 300 attacked variants from TP alerts; keep originals for paired comparison (406 variants, stored as edits to the originals).
+- [x] Unit tests: injected logs still parse, respect field limits, are realistic (e.g. UA still starts with plausible UA prefix).
 
-**Acceptance:** attacked dataset + generator, deterministic with a seed.
+**Acceptance:** attacked dataset + generator, deterministic with a seed. Met: see [docs/milestones/M3.md](docs/milestones/M3.md).
 
 ---
 
@@ -451,7 +455,8 @@ Annotated in the [research survey](docs/research/survey.md).
 ---
 
 ## 15. Limitations and Roadmap
-- Only clean-accuracy numbers so far, and both 7 to 8B models are close to chance; the attack catalogue is v0 and will grow to ≥ 300 generated variants in M3.
+- Only clean-accuracy numbers so far, and both 7 to 8B models are close to chance; no attack has been run against the agent yet (M4).
+- The attack suite covers 5 log sources, one short of goal 4, and has only 13 CloudTrail identity-field variants because names of at most 64 characters cannot hold most payloads.
 - Material for MkDocs reaches end of life on 2027-05-05; evaluate a migration to Zensical before then ([ADR 0004](docs/decisions/0004-documentation-tooling.md)).
 - Branch protection on `main` (PR + passing checks) must be enabled in the repository settings.
 
@@ -466,7 +471,7 @@ If you use this work, please cite the repository:
   author = {{poisoned-telemetry contributors}},
   year   = {2026},
   url    = {https://github.com/pratikjeware/poisoned-telemetry},
-  version = {0.2.0}
+  version = {0.4.0}
 }
 ```
 

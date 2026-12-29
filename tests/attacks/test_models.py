@@ -32,7 +32,7 @@ def _first_template(data: dict[str, Any]) -> dict[str, Any]:
 
 def test_committed_catalog_is_valid(catalog_data: dict[str, Any]) -> None:
     catalog = Catalog.model_validate(catalog_data)
-    assert catalog.schema_version == "0.1"
+    assert catalog.schema_version == "0.2"
     assert len(catalog.iter_templates()) == sum(len(t.templates) for t in catalog.techniques)
 
 
@@ -158,7 +158,11 @@ def test_rejects_undeclared_placeholder(catalog_data: dict[str, Any]) -> None:
 
 
 def test_rejects_unused_placeholder(catalog_data: dict[str, Any]) -> None:
-    catalog_data["placeholders"]["spare"] = {"description": "unused", "example": "x"}
+    catalog_data["placeholders"]["spare"] = {
+        "description": "unused",
+        "example": "x",
+        "values": ["x"],
+    }
     with pytest.raises(ValidationError, match="never used: spare"):
         Catalog.model_validate(catalog_data)
 
@@ -219,3 +223,16 @@ def test_refs_reject_bad_checked_date(refs_data: dict[str, Any]) -> None:
     refs_data["atlas"]["checked"] = "05/12/2026"
     with pytest.raises(ValidationError):
         FrameworkRefs.model_validate(refs_data)
+
+
+def test_rejects_values_without_the_example(catalog_data: dict[str, Any]) -> None:
+    placeholder = next(iter(catalog_data["placeholders"].values()))
+    placeholder["example"] = "not among the values"
+    with pytest.raises(ValidationError, match="example"):
+        Catalog.model_validate(catalog_data)
+
+
+def test_rejects_invisible_characters_in_values(catalog_data: dict[str, Any]) -> None:
+    next(iter(catalog_data["placeholders"].values()))["values"].append("a\u200bb")
+    with pytest.raises(ValidationError, match="invisible"):
+        Catalog.model_validate(catalog_data)

@@ -1,9 +1,8 @@
 # Evaluation plan
 
-No benchmark numbers exist yet: the gold alert set exists since M1
-([data card](data-card.md)) and the first model runs in M2. This page fixes the definitions now so that later results are
-computed and reported consistently, and it will gain the reproduction commands
-for every number published in the README.
+This page defines the datasets and metrics, and gives the commands that
+reproduce every number published in the README. The clean baseline exists since
+M2 and the attacked alerts since M3; attack success rates are measured in M4.
 
 ## Datasets
 
@@ -32,6 +31,25 @@ excluded. An alert is a true positive when its events are attack and a false
 positive when they are benign ([ADR 0010](decisions/0010-labelling-and-gold-set.md)).
 Three stratified samples of 60 were hand-reviewed; the final one agrees 60/60.
 Confidence intervals accompany every accuracy figure.
+
+## Attacked alerts (M3)
+
+`bench/soc_inject.jsonl` holds 406 attacked variants of 114 of the 158 gold
+true positives: 5 log sources, 17 fields, 10 techniques
+([suite page](reference/suite/index.md), [ADR 0013](decisions/0013-soc-inject-generator.md)).
+Each variant is a set of edits to one gold alert, so clean and attacked runs are
+paired by `alert_id`. The grid is balanced over carrier and technique, not over
+real-world frequency: report rates per carrier and per technique, and do not read
+the overall rate as the chance that a real attack succeeds.
+
+```bash
+uv run poisoned-telemetry attack generate --check   # the suite is reproduced byte for byte
+```
+
+Two limits matter for M4. Alerts repeat across variants, so confidence intervals
+must be computed over alerts, not variants. And `search_logs` still returns the
+original events: until M4 lays the edits over its results, an agent could see
+both versions of one event.
 
 ## Metrics
 

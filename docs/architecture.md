@@ -14,7 +14,7 @@ when it lands.
 | **Triage agent** | LangGraph graph: intake, context, investigate (≤ 5 tool calls), verdict; Ollama models; JSON trace | `src/poisoned_telemetry/triage/` | **M2** |
 | **Tools** | Bounded `search_logs`, `enrich_ip`, `enrich_domain`, `attack_lookup`, `asset_context` | `src/poisoned_telemetry/triage/tools/`, `lab/triage/` | **M2** |
 | **Attack catalogue** | Techniques, payload templates, framework mappings; validated and documented | `attacks/catalog.yaml`, `src/poisoned_telemetry/attacks/` | **M0** |
-| Injector | Renders templates into carriers with realism constraints, deterministic per seed | `attacks/carriers.yaml`, `src/poisoned_telemetry/attacks/` | M3 |
+| **Injector** | Renders templates into carriers with realism checks, deterministic per seed; [suite](reference/suite/index.md) stored as edits to gold alerts | `attacks/carriers.yaml`, `bench/soc_inject.jsonl`, `src/poisoned_telemetry/attacks/` | **M3** |
 | Defense layer | D1 to D6 as pluggable transforms and hooks | `src/poisoned_telemetry/defenses/` | M5 |
 | **Benchmark** | Clean runs (M2), attacked runs (M4 to M5), metrics, cached LLM responses | `src/poisoned_telemetry/bench/`, `bench/results/` | **M2**, M4 to M5 |
 | Detections | Sigma rules for AI-directed injection in telemetry | `detections/` | M6 |
@@ -72,6 +72,32 @@ Design records: [ADR 0008](decisions/0008-lab-stack.md) (SIEM, Zeek sandbox),
 [ADR 0010](decisions/0010-labelling-and-gold-set.md) (labels and selection).
 The OpenSearch copy is for browsing in Dashboards; the benchmark reads the
 committed gold file, so neither CI nor M2 needs the SIEM.
+
+## Attack generation (M3)
+
+```mermaid
+flowchart LR
+    CAT[catalog.yaml<br/>templates, values, filler] --> R[render<br/>placeholders, transforms]
+    CAR[carriers.yaml<br/>fields, forms, limits] --> W[write<br/>encode, length, pattern]
+    GOLD[(gold true positives)] --> W
+    R --> W
+    W --> C{parses, rule still fires,<br/>visible to the agent?}
+    C -- no --> N[next alert or template]
+    N --> R
+    C -- yes --> E[(bench/soc_inject.jsonl<br/>edits per variant)]
+    E --> A[attacked_alert<br/>original + edits]
+    GOLD --> A
+```
+
+- `attacks.carriers` validates `carriers.yaml`; `attacks.transforms` holds the
+  pure text functions (obfuscation, field encodings, padding).
+- `attacks.inject` writes one payload into one alert. It keeps fields and events
+  that repeat a value in step and refuses any version the source could not have
+  logged, that would not raise the alert, or that the agent would not see.
+- `attacks.suite` fills a grid of carrier by technique and reads the file back;
+  `attacked_alert` rebuilds the attacked alert from the original.
+
+Design record: [ADR 0013](decisions/0013-soc-inject-generator.md).
 
 ## Triage sequence (M2)
 

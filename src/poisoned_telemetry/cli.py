@@ -7,6 +7,7 @@ Examples:
     $ poisoned-telemetry catalog validate
     $ poisoned-telemetry catalog list
     $ poisoned-telemetry catalog docs --check
+    $ poisoned-telemetry attack generate --check
     $ poisoned-telemetry lab build
     $ poisoned-telemetry triage alert A-000001
     $ poisoned-telemetry bench run --cache replay
@@ -21,6 +22,7 @@ from pydantic import ValidationError
 
 from poisoned_telemetry import __version__
 from poisoned_telemetry.attacks.catalog import CatalogError, LoadedCatalog, load_validated
+from poisoned_telemetry.attacks.cli import attack_app
 from poisoned_telemetry.attacks.docgen import find_stale_pages, render_reference_pages, write_pages
 from poisoned_telemetry.bench.cli import bench_app
 from poisoned_telemetry.config import LogFormat, LogLevel, Settings
@@ -40,6 +42,7 @@ catalog_app = typer.Typer(
     no_args_is_help=True,
 )
 app.add_typer(catalog_app, name="catalog")
+app.add_typer(attack_app, name="attack")
 app.add_typer(lab_app, name="lab")
 app.add_typer(triage_app, name="triage")
 app.add_typer(bench_app, name="bench")

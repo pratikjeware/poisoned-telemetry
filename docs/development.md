@@ -22,6 +22,7 @@ commit both files; the `uv-lock` hook and CI fail on a stale lockfile.
 | `make typecheck` | `mypy --strict` over `src/` and `tests/` | 0 errors |
 | `make coverage` | `pytest` (unit tests and doctests) with branch coverage | 100% pass, ≥ 85% |
 | `make catalog` | `catalog validate`, `catalog docs --check` | OK |
+| `make attack-check` | `attack generate --check` | committed suite reproduced exactly |
 | `make sast` | `bandit -ll`, `semgrep --config p/python --error` | 0 findings |
 | `make audit` | `pip-audit --strict` over the hashed export of every dependency group | 0 known vulnerabilities |
 | `make secrets` | `gitleaks git` over the full history | 0 findings |
@@ -54,13 +55,29 @@ Without network access to semgrep.dev, run the same rules from a checkout of
 2. Write template text in plain visible characters. If the payload should be
    encoded or hidden, add a `transforms` entry instead of encoding it yourself.
 3. Use `${placeholder}` for per-alert values and declare any new placeholder,
-   with a defanged example, under `placeholders`.
+   with a defanged example and the `values` to choose from, under `placeholders`.
 4. Map it to ATLAS, ATT&CK and OWASP using IDs from
    `attacks/framework_refs.yaml` (see below if you need a new one).
 5. Bump `catalog_version` (minor for new content, patch for wording fixes).
-6. Run `uv run poisoned-telemetry catalog docs`, add the page to `mkdocs.yml`
+6. Run `uv run poisoned-telemetry catalog docs` and `make attack`, add the page to `mkdocs.yml`
    if it is a new technique, and update `CHANGELOG.md`.
 7. Run `make check`.
+
+## Adding a carrier
+
+1. Add an entry to `attacks/carriers.yaml`: `source`, `field`, `encoding`, the
+   limits and `limit_source`. Look the limit up in the provider's documentation
+   and link the page; write "Benchmark bound" if it documents none.
+2. Write `forms` so that they match only events in which an attacker really
+   controls the field. Say why in `control`.
+3. If the value belongs to a process or session, name its key in `shared_by`. If
+   other fields repeat it, list them in `mirrors` or `links`, so the attacked
+   alert does not contradict itself.
+4. Bump `carriers_version`, run `make attack`, and read a few variants with
+   `attack show`. Check the "Empty cells" table of the
+   [suite page](reference/suite/index.md) for combinations you expected.
+5. Commit the suite and its pages together. Results measured with an earlier
+   suite are not comparable cell by cell.
 
 ## Working on the lab (M1)
 

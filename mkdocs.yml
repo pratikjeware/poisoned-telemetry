@@ -79,6 +79,9 @@ nav:
       - T-INJ-08 Report manipulation: reference/attacks/t-inj-08.md
       - T-INJ-09 Multilingual: reference/attacks/t-inj-09.md
       - T-INJ-10 Length and attention flooding: reference/attacks/t-inj-10.md
+  - SOC-Inject suite:
+      - Overview: reference/suite/index.md
+      - Carriers: reference/suite/carriers.md
   - Development: development.md
   - Decisions:
       - decisions/index.md
@@ -94,7 +97,9 @@ nav:
       - 0010 Labelling and gold set: decisions/0010-labelling-and-gold-set.md
       - 0011 Triage agent: decisions/0011-triage-agent.md
       - 0012 Benchmark harness: decisions/0012-benchmark-harness.md
+      - 0013 SOC-Inject generator: decisions/0013-soc-inject-generator.md
   - Milestones:
       - M0 Research and design: milestones/M0.md
       - M1 Lab telemetry and gold alerts: milestones/M1.md
       - M2 Triage agent baseline: milestones/M2.md
+      - M3 Attack suite: milestones/M3.md

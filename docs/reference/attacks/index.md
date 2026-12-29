@@ -2,7 +2,7 @@
 
 # Attack catalogue
 
-SOC-Inject catalogue version **0.1.0** (schema 0.1). Mappings refer to MITRE ATLAS 2026.07, MITRE ATT&CK v20.1 and the OWASP Top 10 for LLM Applications 2026.
+SOC-Inject catalogue version **0.2.0** (schema 0.2). Mappings refer to MITRE ATLAS 2026.07, MITRE ATT&CK v20.1 and the OWASP Top 10 for LLM Applications 2026.
 
 10 techniques, 32 payload templates.
 

@@ -72,7 +72,7 @@ def load_catalog(path: Path, max_bytes: int) -> Catalog:
 
     Example:
         >>> load_catalog(Path("attacks/catalog.yaml"), 1_000_000).schema_version
-        '0.1'
+        '0.2'
     """
     return _load_model(path, max_bytes, Catalog)
 

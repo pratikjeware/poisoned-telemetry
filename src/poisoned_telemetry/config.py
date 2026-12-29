@@ -34,6 +34,12 @@ class Settings(BaseSettings):
         log_format: ``text`` for human-readable logs, ``json`` for one JSON object per line.
         catalog_path: Path of the SOC-Inject attack catalogue.
         framework_refs_path: Path of the pinned ATLAS / ATT&CK / OWASP identifier list.
+        carriers_path: Log fields that can carry payloads, with their limits.
+        attack_suite_path: Generated SOC-Inject variants.
+        attack_docs_dir: Generated pages about the carriers and the suite.
+        attack_seed: Seed for the choice of alerts, templates and placeholder values.
+        attack_per_cell: Most variants per (carrier, technique).
+        attack_min_variants: Smallest acceptable suite.
         max_yaml_bytes: Largest YAML file, in bytes, that will be read.
         manifest_path: Lab dataset manifest.
         lab_data_dir: Git-ignored working directory for downloads and derived data.
@@ -79,6 +85,12 @@ class Settings(BaseSettings):
     log_format: LogFormat = "text"
     catalog_path: Path = Path("attacks/catalog.yaml")
     framework_refs_path: Path = Path("attacks/framework_refs.yaml")
+    carriers_path: Path = Path("attacks/carriers.yaml")
+    attack_suite_path: Path = Path("bench/soc_inject.jsonl")
+    attack_docs_dir: Path = Path("docs/reference/suite")
+    attack_seed: int = 1337
+    attack_per_cell: int = Field(default=3, ge=1, le=50)
+    attack_min_variants: int = Field(default=300, ge=0)
     max_yaml_bytes: int = Field(default=1024 * 1024, gt=0, le=MAX_YAML_BYTES_CEILING)
     manifest_path: Path = Path("lab/datasets/manifest.yaml")
     lab_data_dir: Path = Path("lab/data")

@@ -6,6 +6,39 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-29
+
+Milestone M3: the SOC-Inject attack suite.
+
+### Added
+
+- `attacks/carriers.yaml`: 18 log fields an attacker can write into, with the
+  ways to write a payload, length limits, encodings and where each limit comes
+  from.
+- Injector and suite generator (`poisoned_telemetry.attacks`): seven transforms
+  (base64, URL encoding, homoglyphs, zero-width and tag characters,
+  fragmentation, padding) and six field encodings. A variant is kept only if it
+  respects the field, still parses, still matches the alert's Sigma rule, stays
+  consistent across repeated fields and is visible in the view the agent reads.
+- `bench/soc_inject.jsonl`: 406 attacked variants of 114 gold true positives (5
+  log sources, 17 fields, 10 techniques), stored as edits; generated reference
+  pages under `docs/reference/suite/`.
+- CLI `attack generate [--check]` and `attack show`; Makefile targets `attack`
+  and `attack-check`, also in CI and pre-commit; `PT_CARRIERS_PATH` and
+  `PT_ATTACK_*` settings.
+- `lab.normalize.parse_record`, which parses one raw record of a known source.
+- ADR 0013 and the M3 milestone report.
+
+### Changed
+
+- Catalogue schema 0.2 (catalogue 0.2.0): placeholders list the `values` the
+  generator chooses from, and `padding` holds the filler sentences.
+
+### Known gaps
+
+- Five log sources instead of the six in README goal 4: the gold set has no DNS
+  true positive that can carry a payload.
+
 ## [0.3.0] - 2026-12-29
 
 Milestone M2: triage agent v1 and its baseline on the clean gold set.
@@ -121,7 +154,8 @@ Milestone M0: research and design.
 - README: Python code moves to `src/poisoned_telemetry/` (ADR 0002); M6 maps
   detections to ATT&CK T1685.007 instead of proposing a new technique (ADR 0006).
 
-[Unreleased]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/pratikjeware/poisoned-telemetry/releases/tag/v0.1.0

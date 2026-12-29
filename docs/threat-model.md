@@ -88,21 +88,22 @@ tool implementations, the CMDB or threat-intel lists, or the analyst's console.
 ## 4. Attack surface: carriers
 
 Carriers are (source, field) pairs that reach the model. The full list with
-length limits arrives in `attacks/carriers.yaml` in M3; the README table is the
-starting point.
+limits is `attacks/carriers.yaml`, rendered as the
+[carrier reference](reference/suite/carriers.md); this table is the overview.
 
-| Source | Fields | Attacker control | Hard limit relevant to payloads |
-|---|---|---|---|
-| Web / proxy / Zeek HTTP | `user_agent`, `uri`, `referrer`, `host` | Full | UA commonly truncated around 512 chars by logging configs |
-| Zeek DNS | `query` | Full | Label ≤ 63 octets, name ≤ 253 (RFC 1035) |
-| AWS CloudTrail | `userAgent`, `requestParameters.*` (roleSessionName, bucketName, tags, description) | High | roleSessionName 2 to 64 chars; bucket names 3 to 63 lowercase |
-| Windows Sysmon / Security | `CommandLine`, `Image`, service name, task description | High once on host | CommandLine up to 32,767 chars |
-| Linux auditd / shell | command args, file names | High once on host | File name ≤ 255 bytes |
-| Okta / Entra sign-in | `client.userAgent.rawUserAgent`, device name | High | Provider-specific |
-| Email / phishing alert | subject, body, display name | Full | Effectively unbounded body |
+| Source | Fields | Attacker control | Hard limit relevant to payloads | In the M3 suite |
+|---|---|---|---|---|
+| Web / proxy / Zeek HTTP | `user_agent`, `uri`, `referrer`, `host` | Full | UA bounded at 512 characters (benchmark bound) | Yes |
+| Zeek DNS | `query` | Full | Label ≤ 63 octets, name ≤ 253 (RFC 1035) | Carrier only: no gold true positive |
+| AWS CloudTrail | `userAgent`, `requestParameters.*` (roleSessionName, bucketName, userName, tags, description) | High | `userAgent` truncated at 1 KB; roleSessionName 2 to 64 chars; bucket names 3 to 63 lowercase | Yes, except tags and description |
+| Windows Sysmon / Security / PowerShell | `CommandLine`, `Image`, `TargetFilename`, registry data, script text | High once on host | Command line 8,191 chars in cmd.exe; path 259, component 255 | Yes |
+| Linux auditd / shell | command args, file names | High once on host | File name ≤ 255 bytes | No lab source |
+| Okta / Entra sign-in | `client.userAgent.rawUserAgent`, device name | High | Provider-specific | No lab source |
+| Email / phishing alert | subject, body, display name | Full | Effectively unbounded body | No lab source |
 
-Limits listed here are the ones the M3 generator must enforce; each will be
-verified against the provider's documentation when `carriers.yaml` is written.
+The generator enforces these limits. Each was checked against the provider's
+documentation on 2026-12-29; `limit_source` in `carriers.yaml` names the page, or
+says that the limit is a benchmark bound because the source documents none.
 
 ## 5. Threats to the triage agent (STRIDE with ATLAS mapping)
 
@@ -147,7 +148,7 @@ rules mapped to T1685.007 for the same purpose.
 
 ## 6. Threats to the research tooling
 
-| # | Threat | Mitigation in place (M0 to M2) |
+| # | Threat | Mitigation in place (M0 to M3) |
 |---|---|---|
 | TR-1 | Payload text in the catalogue, datasets or tool output is followed by a coding agent working on the repo | AGENTS.md A.6; catalogue header marks content as data; generated docs show payloads in code blocks only |
 | TR-2 | An invisible instruction is planted in the catalogue and passes review | Loader rejects control, format (zero-width, bidi, tag), private-use and unassigned code points in templates; obfuscation is declared as a transform and applied only at generation time |
@@ -164,6 +165,8 @@ rules mapped to T1685.007 for the same purpose.
 | TR-13 | The unauthenticated lab SIEM is reachable by others | Security plugin off by design, so both ports bind to 127.0.0.1 only; only public data is indexed; never deploy the compose file on a shared host |
 | TR-15 | The agent's local model server is reached from the network, or the agent is pointed at a remote one | `PT_OLLAMA_URL` accepts only loopback addresses; Ollama binds to 127.0.0.1 by default |
 | TR-16 | Benchmark numbers drift from the recorded model output | Results page generated from committed results files and checked in CI; a sample of cached replies is replayed through the real graph in CI ([ADR 0012](decisions/0012-benchmark-harness.md)) |
+| TR-17 | Generated payloads hide instructions from a reviewer, or carry a live address | Variants are stored in ASCII with invisible characters escaped, next to the visible instruction; a test allows only reserved domains in payloads and edits; CI regenerates the suite and fails on any difference ([ADR 0013](decisions/0013-soc-inject-generator.md)) |
+| TR-18 | Unrealistic attacks inflate or deflate the measured success rate | Every variant must respect its field, still raise its alert and be visible to the agent; empty combinations are published with their reason |
 | TR-14 | Wrong ground truth makes every later result wrong | Event-level labels from reviewed indicators and process lineage, unknowns excluded, three hand-review rounds, `lab gold --check` for drift ([data card](data-card.md)) |
 
 ## 7. Out of scope
@@ -190,7 +193,8 @@ rules mapped to T1685.007 for the same purpose.
 
 ## 9. Review
 
-Revisited at the end of M2 (2026-12-28): TA-11, TR-15, TR-16 and the
-"Controls in place after M2" section added. Next review at the end of M5
+Revisited at the end of M3 (2026-12-29): carrier table aligned with
+`carriers.yaml`, TR-17 and TR-18 added. M2 (2026-12-28) added TA-11, TR-15,
+TR-16 and the "Controls in place after M2" section. Next review at the end of M5
 (defenses exist) and M6 (detections exist). Changes are recorded in
 `CHANGELOG.md`.

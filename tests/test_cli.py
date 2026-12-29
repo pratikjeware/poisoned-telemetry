@@ -27,7 +27,7 @@ def test_version() -> None:
 def test_validate_ok() -> None:
     result = runner.invoke(app, ["catalog", "validate", *PATHS])
     assert result.exit_code == 0, result.output
-    assert result.stdout.startswith("OK: catalogue 0.1.0, 10 techniques")
+    assert result.stdout.startswith("OK: catalogue 0.2.0, 10 techniques")
 
 
 def test_validate_uses_settings_defaults(monkeypatch: pytest.MonkeyPatch) -> None:

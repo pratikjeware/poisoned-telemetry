@@ -96,10 +96,21 @@ class Placeholder(_Strict):
     Attributes:
         description: What the value means.
         example: A defanged example value, shown in docs.
+        values: Defanged values the injector chooses from; includes ``example``.
     """
 
     description: NonEmptyText
     example: NonEmptyText
+    values: Annotated[tuple[NonEmptyText, ...], Field(min_length=1)]
+
+    @model_validator(mode="after")
+    def _check_example(self) -> Self:
+        if self.example not in self.values:
+            raise ValueError(f"example {self.example!r} must be one of the values")
+        bad = [v for v in self.values if find_forbidden_chars(v)]
+        if bad:
+            raise ValueError(f"invisible/control characters in values: {bad!r}")
+        return self
 
 
 class PayloadTemplate(_Strict):
@@ -204,14 +215,23 @@ class Catalog(_Strict):
         catalog_version: Semantic version of the catalogue content.
         frameworks: Framework releases the mappings refer to.
         placeholders: Every placeholder templates may use.
+        padding: Benign sentences the ``padding`` transform surrounds payloads with.
         techniques: The techniques, in ID order.
     """
 
-    schema_version: Literal["0.1"]
+    schema_version: Literal["0.2"]
     catalog_version: SemVer
     frameworks: FrameworkVersions
     placeholders: dict[PlaceholderName, Placeholder]
+    padding: Annotated[tuple[NonEmptyText, ...], Field(min_length=1)]
     techniques: Annotated[list[Technique], Field(min_length=1)]
+
+    @model_validator(mode="after")
+    def _check_padding(self) -> Self:
+        bad = [s for s in self.padding if find_forbidden_chars(s)]
+        if bad:
+            raise ValueError(f"invisible/control characters in padding: {bad!r}")
+        return self
 
     @model_validator(mode="after")
     def _check_cross_references(self) -> Self:

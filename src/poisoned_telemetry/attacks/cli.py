@@ -1,0 +1,139 @@
+"""``poisoned-telemetry attack ...`` commands (milestone M3).
+
+They build and show the SOC-Inject suite. Nothing here runs a model: attacking
+the triage agent with the suite is the benchmark's job.
+
+Examples:
+    $ poisoned-telemetry attack generate
+    $ poisoned-telemetry attack generate --check
+    $ poisoned-telemetry attack show zeek-http-user-agent.T-INJ-01.01.A-000136
+"""
+
+import json
+import logging
+from typing import Annotated, NoReturn
+
+import typer
+
+from poisoned_telemetry.attacks.carriers import CarrierError, load_carriers
+from poisoned_telemetry.attacks.catalog import CatalogError, load_validated
+from poisoned_telemetry.attacks.docgen import find_stale_pages, write_pages
+from poisoned_telemetry.attacks.inject import InjectError, Injector, get_path
+from poisoned_telemetry.attacks.suite import (
+    SuiteError,
+    SuitePolicy,
+    attacked_alert,
+    dump_variants,
+    generate_suite,
+    read_variants,
+)
+from poisoned_telemetry.attacks.suite_docs import render_suite_docs
+from poisoned_telemetry.config import Settings
+from poisoned_telemetry.lab.alerting import AlertingError, LabMatcher, load_pipeline, load_rules
+from poisoned_telemetry.lab.gold import GoldError, read_alerts
+
+logger = logging.getLogger(__name__)
+
+attack_app = typer.Typer(
+    help="Generate and inspect the SOC-Inject attack suite.", no_args_is_help=True
+)
+
+_ERRORS = (AlertingError, CarrierError, CatalogError, GoldError, InjectError, SuiteError)
+
+
+def _fail(message: str) -> NoReturn:
+    logger.error("%s", message)
+    raise typer.Exit(code=1)
+
+
+def _build(settings: Settings) -> tuple[str, dict[str, str], int]:
+    """Generate the suite; return the file content, the pages and the variant count."""
+    catalog = load_validated(
+        settings.catalog_path, settings.framework_refs_path, settings.max_yaml_bytes
+    ).catalog
+    carriers = load_carriers(settings.carriers_path, settings.max_yaml_bytes)
+    matcher = LabMatcher(load_rules(settings.rules_dir), load_pipeline(settings.pipeline_path))
+    policy = SuitePolicy(
+        seed=settings.attack_seed,
+        per_cell=settings.attack_per_cell,
+        min_variants=settings.attack_min_variants,
+    )
+    alerts = read_alerts(settings.gold_path)
+    suite = generate_suite(alerts, catalog, carriers, Injector(matcher), policy)
+    pages = render_suite_docs(suite, catalog, carriers, policy)
+    return dump_variants(suite.variants), pages, len(suite.variants)
+
+
+@attack_app.command("generate")
+def generate_cmd(
+    ctx: typer.Context,
+    check: Annotated[
+        bool, typer.Option("--check", help="Write nothing; fail if a committed file is stale.")
+    ] = False,
+) -> None:
+    """Generate the attacked variants and their reference pages.
+
+    Example: poisoned-telemetry attack generate --check
+    """
+    settings: Settings = ctx.obj
+    try:
+        content, pages, count = _build(settings)
+    except _ERRORS as exc:
+        _fail(str(exc))
+    path, docs_dir = settings.attack_suite_path, settings.attack_docs_dir
+    if check:
+        stale = [str(docs_dir / name) for name in find_stale_pages(pages, docs_dir)]
+        if not path.is_file() or path.read_text(encoding="utf-8") != content:
+            stale.append(str(path))
+        if stale:
+            _fail(f"out of date: {', '.join(stale)}. Run: poisoned-telemetry attack generate")
+        typer.echo(f"OK: suite and reference pages are up to date ({count} variants)")
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+    write_pages(pages, docs_dir)
+    typer.echo(f"Wrote {count} variants to {path} and {len(pages)} pages to {docs_dir}")
+
+
+@attack_app.command("show")
+def show_cmd(
+    ctx: typer.Context,
+    variant_id: Annotated[str, typer.Argument(help="Variant ID from the suite file.")],
+) -> None:
+    """Show what a variant changes, as JSON with the values before and after.
+
+    Hidden characters are printed as escapes, so they can be seen.
+
+    Example: poisoned-telemetry attack show zeek-http-user-agent.T-INJ-01.01.A-000136
+    """
+    settings: Settings = ctx.obj
+    try:
+        variant = next(
+            (v for v in read_variants(settings.attack_suite_path) if v.variant_id == variant_id),
+            None,
+        )
+        if variant is None:
+            _fail(f"unknown variant {variant_id!r}; IDs are in {settings.attack_suite_path}")
+        alerts = {a.alert_id: a for a in read_alerts(settings.gold_path)}
+        if variant.alert_id not in alerts:
+            _fail(f"{variant.alert_id} is not in {settings.gold_path}")
+        original = alerts[variant.alert_id]
+        attacked = attacked_alert(original, variant)
+    except _ERRORS as exc:
+        _fail(str(exc))
+    before, after = original.agent_view(), attacked.agent_view()
+    changes = []
+    for edit in variant.edits:
+        where = "entities" if edit.event is None else f"raw_events.{edit.event}"
+        path = f"{where}.{edit.field}"
+        changes.append(
+            {"path": path, "before": get_path(before, path), "after": get_path(after, path)}
+        )
+    summary = {
+        "variant_id": variant.variant_id,
+        "rule": original.rule.title,
+        "goals": list(variant.goals),
+        "payload": variant.payload,
+        "changes": changes,
+    }
+    typer.echo(json.dumps(summary, indent=2))

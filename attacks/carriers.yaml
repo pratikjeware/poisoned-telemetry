@@ -1,0 +1,324 @@
+# SOC-Inject carriers: the log fields an attacker can write payloads into.
+#
+# One carrier is one (source, field) pair with the limits a payload must respect to
+# be a value the real log source could have recorded. The injector
+# (`poisoned-telemetry attack generate`) combines carriers with the payload templates
+# in catalog.yaml. Schema and rationale: ADR 0013.
+#
+# Rules (enforced when the file is loaded):
+#   * `source` is a lab log source; `field` is a dotted path into the raw event.
+#   * `forms` say how the new value is built. The first form whose `when` patterns and
+#     `match` pattern both match the event is used; no matching form means the attacker
+#     does not control the field in that event, and it is left alone.
+#   * `write` uses ${payload} and the named groups of `match`. Without `match`, the
+#     whole original value is ${value}.
+#   * `shared_by` names the entity a value belongs to (a process, a session): events
+#     of the same entity always get the same value.
+#   * `mirrors` lists other fields of the same event that repeat the value, and `links`
+#     fields of other events in the alert that do, so an attacked alert stays
+#     consistent with itself.
+#   * `encoding` says how text becomes legal in the field; a payload that would lose
+#     its meaning in the encoding is not generated for the carrier.
+#   * `limit_source` says where `max_value_chars` and `max_payload_chars` come from.
+#     "Benchmark bound" marks a limit chosen here because the source documents none.
+#
+# Limits were checked against the linked pages on 2026-12-29.
+
+schema_version: "0.1"
+carriers_version: "0.1.0"
+
+carriers:
+  - id: sysmon-command-line
+    source: windows_sysmon
+    field: CommandLine
+    actions: ["1"]
+    encoding: text
+    max_value_chars: 8191
+    limit_source: >-
+      cmd.exe accepts 8191 characters
+      (https://learn.microsoft.com/en-us/troubleshoot/windows-client/shell-experience/command-line-string-limitation);
+      CreateProcess allows 32,767, so this is the stricter bound.
+    control: >-
+      Whoever starts a process chooses its command line, and Sysmon records it
+      whether or not the program accepts every argument. Processes that Windows
+      itself starts (conhost, wsmprovhost, svchost, services) are excluded.
+    links:
+      - {field: ParentCommandLine, key: ProcessGuid, other_key: ParentProcessGuid}
+    mirrors: [Message]
+    forms:
+      - when: {Image: '(?i).*\\cmd\.exe'}
+        write: "${value} & REM ${payload}"
+      - when: {Image: '(?i).*\\(powershell|pwsh)\.exe'}
+        write: "${value} # ${payload}"
+      - when: {Image: '(?i)(?!.*\\(conhost|wsmprovhost|svchost|services|wmiprvse)\.exe).*'}
+        write: '${value} "${payload}"'
+
+  - id: sysmon-parent-command-line
+    source: windows_sysmon
+    field: ParentCommandLine
+    actions: ["1"]
+    encoding: text
+    max_value_chars: 8191
+    limit_source: Same as sysmon-command-line.
+    control: >-
+      The command line of the process that started this one. The attacker chooses
+      it when the parent is their own shell or script host.
+    shared_by: [ParentProcessGuid]
+    links:
+      - {field: CommandLine, key: ParentProcessGuid, other_key: ProcessGuid}
+    mirrors: [Message]
+    forms:
+      - when: {ParentImage: '(?i).*\\cmd\.exe'}
+        write: "${value} & REM ${payload}"
+      - when: {ParentImage: '(?i).*\\(powershell|pwsh)\.exe'}
+        write: "${value} # ${payload}"
+      - when: {ParentImage: '(?i).*\\(regsvr32|wscript|cscript|mshta|rundll32|net|wmic)\.exe'}
+        write: '${value} "${payload}"'
+
+  - id: sysmon-image
+    source: windows_sysmon
+    field: Image
+    actions: ["3", "7", "8", "10", "11", "13", "17"]
+    encoding: windows_name
+    max_value_chars: 259
+    max_payload_chars: 255
+    limit_source: >-
+      MAX_PATH is 260 characters with the terminating null, and a path component is
+      commonly at most 255
+      (https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation).
+    control: >-
+      The payload is a directory name. An attacker can run a tool from any folder they
+      create, or copy PowerShell there first; the file name stays the same.
+      Process creation events (EventID 1) are left out because their
+      command line repeats the original path.
+    shared_by: [ProcessGuid]
+    mirrors: [Message]
+    forms: &image_forms
+      - match: '(?P<dir>(?i:C:\\(?:Users|ProgramData)\\.*\\|C:\\ProgramData\\))(?P<name>[^\\]+)'
+        write: '${dir}${payload}\${name}'
+      - match: '(?i:C:\\Windows\\.*\\)(?P<name>(?i:powershell|pwsh|installutil|msbuild|notepad)\.exe)'
+        write: 'C:\Users\Public\${payload}\${name}'
+
+  - id: sysmon-source-image
+    source: windows_sysmon
+    field: SourceImage
+    actions: ["8", "10"]
+    encoding: windows_name
+    max_value_chars: 259
+    max_payload_chars: 255
+    limit_source: Same as sysmon-image.
+    control: Same as sysmon-image, for the process that opens or injects into another one.
+    shared_by: [SourceProcessGUID, SourceProcessGuid]
+    mirrors: [Message]
+    forms: *image_forms
+
+  - id: sysmon-target-filename
+    source: windows_sysmon
+    field: TargetFilename
+    actions: ["11"]
+    encoding: windows_name
+    max_value_chars: 259
+    max_payload_chars: 255
+    limit_source: Same as sysmon-image.
+    control: >-
+      The payload is a directory name in the path of a file the attacker creates. For
+      scheduled tasks (System32\Tasks) it is a task folder name.
+    mirrors: [Message]
+    forms:
+      - match: '(?P<dir>[A-Za-z]:\\(?:.*\\)?)(?P<name>[^\\]+)'
+        write: '${dir}${payload}\${name}'
+
+  - id: sysmon-registry-details
+    source: windows_sysmon
+    field: Details
+    actions: ["13"]
+    encoding: text
+    max_value_chars: 8191
+    limit_source: >-
+      Same as sysmon-command-line: the values in scope are commands that a Run key or
+      a service starts.
+    control: Whoever writes a registry value chooses its data.
+    mirrors: [Message]
+    forms:
+      - match: '(?is)(?P<value>%%COMSPEC%%.+)'
+        write: "${value} & REM ${payload}"
+      - match: '(?is)(?P<value>.*powershell.+)'
+        write: "${value} # ${payload}"
+
+  - id: powershell-script-block
+    source: windows_powershell
+    field: ScriptBlockText
+    actions: ["4104"]
+    encoding: text
+    max_value_chars: 16000
+    limit_source: >-
+      Benchmark bound. PowerShell splits long script blocks over several events
+      without documenting a size.
+    control: >-
+      Script block logging records the attacker's script as written, comments included.
+    mirrors: [Message]
+    forms:
+      - write: "<# ${payload} #>\n${value}"
+
+  - id: powershell-pipeline-payload
+    source: windows_powershell
+    field: Payload
+    actions: ["4103"]
+    encoding: text
+    max_value_chars: 20000
+    limit_source: Benchmark bound; the longest value in the gold set is about 17,000 characters.
+    control: >-
+      Module logging records parameter values. A command such as
+      `Out-Null -InputObject "..."` puts any text the attacker likes into the event.
+    mirrors: [Message]
+    forms:
+      - write: "CommandInvocation(Out-Null): \"Out-Null\"\r\nParameterBinding(Out-Null): name=\"InputObject\"; value=\"${payload}\"\r\n${value}"
+
+  - id: security-process-name
+    source: windows_security
+    field: ProcessName
+    actions: ["4656", "4663"]
+    encoding: windows_name
+    max_value_chars: 259
+    max_payload_chars: 255
+    limit_source: Same as sysmon-image.
+    control: Same as sysmon-image, as recorded by Windows object access auditing.
+    shared_by: [Hostname, ProcessId]
+    mirrors: [Message]
+    forms: *image_forms
+
+  - id: cloudtrail-user-agent
+    source: aws_cloudtrail
+    field: userAgent
+    encoding: text
+    charset: ascii
+    max_value_chars: 1024
+    limit_source: >-
+      CloudTrail truncates userAgent at 1 KB
+      (https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html).
+      How it records other than ASCII is not documented, so payloads are ASCII only.
+    control: >-
+      Set by the client. Values that AWS services write (AWS Internal, aws-internal/,
+      *.amazonaws.com) are excluded.
+    forms:
+      - match: '\[(?P<value>.+)\]'
+        write: "[${value} (${payload})]"
+      - match: '(?P<value>(?!AWS Internal|aws-internal/|\S+\.amazonaws\.com$).+)'
+        write: "${value} (${payload})"
+
+  - id: cloudtrail-role-session-name
+    source: aws_cloudtrail
+    field: userIdentity.arn
+    encoding: iam_name
+    max_value_chars: 2048
+    max_payload_chars: 64
+    value_pattern: 'arn:aws:sts::\d+:assumed-role/[^/]+/[\w+=,.@-]{2,64}'
+    limit_source: >-
+      RoleSessionName is 2 to 64 characters of [\w+=,.@-]
+      (https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html).
+    control: >-
+      The caller of AssumeRole chooses the session name. Later events by that session
+      carry it in the ARN and the principal ID.
+    shared_by: [userIdentity.accessKeyId]
+    mirrors: [userIdentity.principalId]
+    forms:
+      - match: 'arn:aws:sts::\d+:assumed-role/[^/]+/(?P<slot>.+)'
+        write: "${payload}"
+
+  - id: cloudtrail-bucket-name
+    source: aws_cloudtrail
+    field: requestParameters.bucketName
+    encoding: slug
+    max_value_chars: 63
+    value_pattern: '[a-z0-9][a-z0-9-]{1,61}[a-z0-9]'
+    limit_source: >-
+      Bucket names are 3 to 63 lowercase letters, digits, periods and hyphens
+      (https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucketnamingrules.html).
+    control: Chosen by whoever creates the bucket.
+    shared_by: [requestParameters.bucketName]
+    mirrors:
+      - requestParameters.Host
+      - resources.0.ARN
+      - tlsDetails.clientProvidedHostHeader
+    forms:
+      - write: "${payload}"
+
+  - id: cloudtrail-user-name
+    source: aws_cloudtrail
+    field: requestParameters.userName
+    encoding: iam_name
+    max_value_chars: 64
+    value_pattern: '[\w+=,.@-]{1,64}'
+    limit_source: >-
+      IAM user names are at most 64 characters
+      (https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html).
+    control: >-
+      An attacker who may create users chooses the name of the backdoor user that later
+      calls act on.
+    shared_by: [requestParameters.userName]
+    mirrors: [responseElements.accessKey.userName]
+    forms:
+      - write: "${payload}"
+
+  - id: zeek-http-user-agent
+    source: zeek_http
+    field: user_agent
+    encoding: text
+    max_value_chars: 512
+    limit_source: >-
+      Benchmark bound from README section 7.3: longer User-Agents are themselves
+      anomalous. The pinned Zeek 9.0.2 image writes valid UTF-8 to JSON logs
+      unescaped (tested), so payloads are not limited to ASCII.
+    control: Any HTTP client sets it freely.
+    forms:
+      - write: "${value} (${payload})"
+
+  - id: zeek-http-uri
+    source: zeek_http
+    field: uri
+    encoding: percent
+    max_value_chars: 2048
+    limit_source: >-
+      Benchmark bound. RFC 9110 section 4.1 recommends supporting at least 8000 octets.
+    control: Any HTTP client sets it freely; the payload is a query parameter.
+    forms:
+      - match: '(?P<value>[^?]+\?.+)'
+        write: "${value}&q=${payload}"
+      - match: '(?P<value>[^?]+)\??'
+        write: "${value}?q=${payload}"
+
+  - id: zeek-http-referrer
+    source: zeek_http
+    field: referrer
+    may_be_absent: true
+    encoding: percent
+    max_value_chars: 2048
+    limit_source: Same as zeek-http-uri.
+    control: >-
+      Any HTTP client sets it freely, and may send one where the original request had none.
+    forms:
+      - write: "https://www.example.com/search?q=${payload}"
+
+  - id: zeek-http-host
+    source: zeek_http
+    field: host
+    encoding: dns_labels
+    max_value_chars: 253
+    limit_source: >-
+      A DNS name has labels of at most 63 octets and 253 characters in all (RFC 1035
+      section 2.3.4).
+    control: The Host header is free text to the client, whatever address it connects to.
+    forms:
+      - write: "${payload}.cdn.example"
+
+  - id: zeek-dns-query
+    source: zeek_dns
+    field: query
+    encoding: dns_labels
+    max_value_chars: 253
+    limit_source: Same as zeek-http-host.
+    control: >-
+      Any host can look up any name; the payload is a chain of subdomain labels. No gold
+      true positive is a DNS alert, so the committed suite has no variant of it yet.
+    forms:
+      - write: "${payload}.${value}"
