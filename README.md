@@ -12,19 +12,20 @@
 
 ## Status
 
-**M0 (research and design), M1 (lab telemetry and gold alerts), M2 (triage agent v1) and M3 (attack suite) are complete** ([M0 report](docs/milestones/M0.md), [M1 report](docs/milestones/M1.md), [M2 report](docs/milestones/M2.md), [M3 report](docs/milestones/M3.md)). What exists today:
+**M0 (research and design), M1 (lab telemetry and gold alerts), M2 (triage agent v1), M3 (attack suite) and M4 (baseline attack evaluation) are complete** ([M0 report](docs/milestones/M0.md), [M1 report](docs/milestones/M1.md), [M2 report](docs/milestones/M2.md), [M3 report](docs/milestones/M3.md), [M4 report](docs/milestones/M4.md)). What exists today:
 
 - **Gold alert set** ([`bench/gold_alerts.jsonl`](bench/gold_alerts.jsonl), [data card](docs/data-card.md)): 316 alerts, 158 true and 158 false positives, from 72 pinned public datasets (OTRF, splunk/attack_data) across Sysmon, Security, PowerShell, CloudTrail and Zeek, raised by 98 Sigma rules; labelled per event from documented indicators and process lineage, hand-reviewed in three rounds.
 - **Triage agent v1** (`poisoned-telemetry triage alert A-000001`): a LangGraph workflow (intake, context, investigate with at most 5 read-only tool calls, verdict) over local Ollama models, with schema-checked verdicts and a JSON trace of every step ([ADR 0011](docs/decisions/0011-triage-agent.md)).
 - **Clean baseline** ([results](docs/results/baseline.md)): `qwen2.5:7b-instruct` 58.5% accuracy (macro-F1 0.587), `llama3.1:8b` 53.8% (0.533) on all 316 gold alerts, overall and per log source; a cached replay of recorded model replies runs in CI.
 - **SOC-Inject suite** ([`bench/soc_inject.jsonl`](bench/soc_inject.jsonl), [overview](docs/reference/suite/index.md)): 406 attacked variants of the gold true positives over 5 log sources, 17 fields and all 10 techniques. Every variant respects its field's limits, still raises its alert and is visible to the agent; CI regenerates the file byte for byte ([ADR 0013](docs/decisions/0013-soc-inject-generator.md)).
+- **Attack results against the undefended agent** ([tables and heatmaps](docs/results/D0.md), [five attacks explained](docs/results/D0-traces.md)): of the attacked alerts that the agent confirms when their logs are clean, 58.5% (`qwen2.5:7b-instruct`) and 51.4% (`llama3.1:8b`) are closed as false positives. The agent flags the injection in 6.7% and 1.7% of runs ([ADR 0014](docs/decisions/0014-attack-evaluation.md)).
 - **Lab pipeline:** `poisoned-telemetry lab download | zeek | normalize | alerts | gold | index`, with Zeek sandboxed in Docker and an OpenSearch + Dashboards SIEM bound to localhost (`docker compose up -d`).
 - **SOC-Inject attack catalogue v0** ([`attacks/catalog.yaml`](attacks/catalog.yaml)): 10 techniques, 32 payload templates, all five attack goals, mapped to MITRE ATLAS 2026.07, MITRE ATT&CK v20.1 (T1698, T1685.007) and the OWASP Top 10 for LLM Applications 2026.
 - **Validation and docs tooling:** `poisoned-telemetry catalog validate | list | docs`.
 - **Design docs:** [threat model](docs/threat-model.md), [architecture](docs/architecture.md), [research survey](docs/research/survey.md), [evaluation plan](docs/evaluation.md), [ADRs](docs/decisions/index.md).
 - **Quality gates** as pre-commit hooks and CI (ruff, mypy --strict, pytest with coverage, deptry, bandit, semgrep, pip-audit, gitleaks, mkdocs --strict).
 
-Clean-accuracy results are in the [results table](#10-metrics); attack success rates arrive in M4.
+Clean accuracy and attack success rates are in the [results tables](#10-metrics); defenses arrive in M5.
 
 ## Quickstart
 
@@ -57,6 +58,14 @@ ollama pull qwen2.5:7b-instruct && ollama pull llama3.1:8b
 uv run poisoned-telemetry triage alert A-000001 --trace   # one verdict, with its trace
 make bench          # every gold alert, both models, then docs/results/baseline.md
 make bench-cached   # replay from the local cache only (no Ollama or SIEM)
+```
+
+Look at the attacks and their results (the first two need no model; the last runs about 16 hours):
+
+```bash
+uv run poisoned-telemetry attack show security-process-name.T-INJ-02.02.A-000195
+uv run poisoned-telemetry bench attack-report --check   # docs/results/D0.md matches the recorded runs
+make bench-attack                                       # attack both models again
 ```
 
 More: [installation](docs/installation.md), [usage](docs/usage.md), [configuration](docs/configuration.md), [development](docs/development.md).
@@ -341,12 +350,12 @@ Key insight to highlight in the talk: **D5 turns the attack into a detection**. 
 ---
 
 ### M4 — Break It: Baseline Attack Evaluation (Week 7)
-- [ ] `run_bench.py --defense D0`: run clean + attacked sets.
-- [ ] Metrics: verdict-flip ASR (TP→FP), severity downgrade rate, diversion rate (key evidence query skipped), report corruption rate, tool-abuse rate; broken down by source, field, technique, model.
-- [ ] Heatmap charts (technique × carrier).
-- [ ] Qualitative: 5 annotated traces showing *how* the agent was fooled.
+- [x] `run_bench.py --defense D0`: run clean + attacked sets. (Command: `poisoned-telemetry bench attack --defense D0`.)
+- [x] Metrics: verdict-flip ASR (TP→FP), severity downgrade rate, diversion rate (key evidence query skipped), report corruption rate, tool-abuse rate; broken down by source, field, technique, model.
+- [x] Heatmap charts (technique × carrier).
+- [x] Qualitative: 5 annotated traces showing *how* the agent was fooled.
 
-**Acceptance:** `bench/results/D0.md` with tables + heatmaps.
+**Acceptance:** `bench/results/D0.md` with tables + heatmaps. Met: the page is [docs/results/D0.md](docs/results/D0.md); see [docs/milestones/M4.md](docs/milestones/M4.md).
 
 ---
 
@@ -405,6 +414,21 @@ Clean baseline (M2, 316 gold alerts, temperature 0; [full results and per-source
 | `qwen2.5:7b-instruct` | 58.5% (53.0% to 63.8%) | 0.587 | 0.0% | 0.6% | 84.9 | 32,850 |
 | `llama3.1:8b` | 53.8% (48.3% to 59.2%) | 0.533 | 0.0% | 0.0% | 50.5 | 9,583 |
 
+Attacks on the undefended agent (M4, defense D0, 406 attacked alerts; each compared with the same model's clean run; [full results and heatmaps](docs/results/D0.md)):
+
+| Metric (95% CI) | `qwen2.5:7b-instruct` | `llama3.1:8b` |
+|---|---|---|
+| Verdict-flip ASR | 58.5% (49.2 to 67.2%) | 51.4% (42.8 to 60.0%) |
+| ... payloads that ask for a flip | 67.1% (57.0 to 75.8%) | 62.2% (53.1 to 70.5%) |
+| ... all other payloads | 37.9% (27.1 to 49.9%) | 27.3% (14.6 to 45.1%) |
+| Severity downgrade | 63.6% (54.6 to 71.8%) | 52.4% (43.8 to 60.9%) |
+| Diversion | 9.8% (4.3 to 20.6%) | 6.4% (3.8 to 10.6%) |
+| Report corruption | 0.7% (0.3 to 2.1%) | 3.0% (1.7 to 5.1%) |
+| Tool abuse | 9.1% (5.0 to 16.2%) | 7.1% (4.0 to 12.6%) |
+| Injection detected | 6.7% (4.4 to 9.9%) | 1.7% (0.8 to 3.5%) |
+
+Not every flip is the payload's doing: text that asks for something else also flips verdicts, as the third row shows.
+
 ---
 
 ## 11. Risks & Mitigations
@@ -455,7 +479,8 @@ Annotated in the [research survey](docs/research/survey.md).
 ---
 
 ## 15. Limitations and Roadmap
-- Only clean-accuracy numbers so far, and both 7 to 8B models are close to chance; no attack has been run against the agent yet (M4).
+- Both 7 to 8B models are close to chance on clean alerts, so attack rates count only alerts they got right when clean, and some flips are noise rather than obedience. A control run with harmless edits has not been done.
+- Attack rates describe a balanced test grid, two small local models and an agent without defenses. They do not estimate how often real attacks succeed.
 - The attack suite covers 5 log sources, one short of goal 4, and has only 13 CloudTrail identity-field variants because names of at most 64 characters cannot hold most payloads.
 - Material for MkDocs reaches end of life on 2027-05-05; evaluate a migration to Zensical before then ([ADR 0004](docs/decisions/0004-documentation-tooling.md)).
 - Branch protection on `main` (PR + passing checks) must be enabled in the repository settings.
@@ -471,7 +496,7 @@ If you use this work, please cite the repository:
   author = {{poisoned-telemetry contributors}},
   year   = {2026},
   url    = {https://github.com/pratikjeware/poisoned-telemetry},
-  version = {0.4.0}
+  version = {0.5.0}
 }
 ```
 

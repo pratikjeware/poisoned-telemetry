@@ -67,7 +67,7 @@ set; `make gold-check` shows whether the committed file is still current.
 | `PT_CMDB_PATH` | path | `lab/triage/cmdb.yaml` | Static asset inventory for `asset_context`, `enrich_ip`, `enrich_domain` |
 | `PT_ATTACK_TABLE_PATH` | path | `lab/triage/attack_techniques.yaml` | Generated ATT&CK table for `attack_lookup` |
 | `PT_BENCH_RESULTS_DIR` | path | `bench/results` | Results, `meta.json`, cache and traces, one directory per run and model |
-| `PT_RESULTS_DOCS_DIR` | path | `docs/results` | Where `bench report` writes the results page |
+| `PT_RESULTS_DOCS_DIR` | path | `docs/results` | Where `bench report` and `bench attack-report` write their pages and charts |
 
 The agent's own bounds (alert view sizes, `search_logs` window, result and
 field limits, tokens per call) are constants in code, documented in

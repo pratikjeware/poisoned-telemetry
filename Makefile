@@ -7,7 +7,7 @@ PKG := src/poisoned_telemetry
 SEMGREP_VERSION := 1.188.0
 
 .PHONY: help install format lint typecheck test coverage catalog security sast audit secrets docs docs-serve check clean \
-	lab-up lab-down lab-build lab-index gold-check bench bench-cached results-check attack attack-check
+	lab-up lab-down lab-build lab-index gold-check bench bench-cached bench-attack bench-attack-cached results-check attack attack-check
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -63,8 +63,9 @@ attack: ## Generate the SOC-Inject suite and its reference pages
 attack-check: ## Fail if the committed SOC-Inject suite or its pages are stale
 	$(RUN) poisoned-telemetry attack generate --check
 
-results-check: ## Fail if the committed results page differs from the committed results files
+results-check: ## Fail if a committed results page or heatmap differs from the committed results files
 	$(RUN) poisoned-telemetry bench report --check
+	$(RUN) poisoned-telemetry bench attack-report --check
 
 check: lint typecheck coverage catalog attack-check results-check security docs ## Every quality gate, as in CI
 
@@ -93,3 +94,11 @@ bench: ## Run the baseline benchmark live (needs Ollama and `make lab-up`; hours
 bench-cached: ## Re-run the benchmark from the local cache only (no Ollama or SIEM), then the report
 	$(RUN) poisoned-telemetry bench run --cache replay
 	$(RUN) poisoned-telemetry bench report
+
+bench-attack: ## Run the SOC-Inject attacks live (needs Ollama and `make lab-up`; hours), then the report
+	$(RUN) poisoned-telemetry bench attack
+	$(RUN) poisoned-telemetry bench attack-report
+
+bench-attack-cached: ## Re-run the attacks from the local cache only (no Ollama or SIEM), then the report
+	$(RUN) poisoned-telemetry bench attack --cache replay
+	$(RUN) poisoned-telemetry bench attack-report

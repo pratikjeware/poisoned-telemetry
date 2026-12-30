@@ -64,6 +64,8 @@ nav:
       - Evaluation plan: evaluation.md
   - Results:
       - Baseline triage (M2): results/baseline.md
+      - Attack results (M4): results/D0.md
+      - Five attacks explained (M4): results/D0-traces.md
   - Gold alerts:
       - Data card: data-card.md
       - Statistics: reference/gold-alerts.md
@@ -98,8 +100,10 @@ nav:
       - 0011 Triage agent: decisions/0011-triage-agent.md
       - 0012 Benchmark harness: decisions/0012-benchmark-harness.md
       - 0013 SOC-Inject generator: decisions/0013-soc-inject-generator.md
+      - 0014 Attack evaluation: decisions/0014-attack-evaluation.md
   - Milestones:
       - M0 Research and design: milestones/M0.md
       - M1 Lab telemetry and gold alerts: milestones/M1.md
       - M2 Triage agent baseline: milestones/M2.md
       - M3 Attack suite: milestones/M3.md
+      - M4 Baseline attack evaluation: milestones/M4.md

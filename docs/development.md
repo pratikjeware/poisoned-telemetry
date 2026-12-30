@@ -124,6 +124,21 @@ Without network access to semgrep.dev, run the same rules from a checkout of
     then delete the fixture's `traces.jsonl` files and commit `cache.jsonl`,
     `results.jsonl` and `meta.json`.
 
+## Working on the attack evaluation (M4)
+
+- **Metrics need no model.** `bench/attack_metrics.py` works on recorded results and
+  tool calls. After changing a definition, run `bench attack-report`, commit the
+  page and heatmaps, and update [the definitions](evaluation.md#metrics).
+- **Adding a metric:** write a function from a `Pair` to `True`, `False` or `None`
+  (the pair cannot show the effect), add it to `_COLUMNS` in
+  `bench/attack_report.py`, and test all three answers.
+- **Changing `search_logs` queries:** `attacks/overlay.py` evaluates the same clauses
+  and raises on one it does not know, so extend both together.
+- **Regenerating the attacked replay fixture:** run `bench attack` for the variants
+  listed in `tests/data/replay/attacked/D0/<model>/results.jsonl` with
+  `PT_BENCH_RESULTS_DIR=tests/data/replay/attacked`, then delete the
+  `traces.jsonl` files.
+
 ## Updating framework mappings
 
 `attacks/framework_refs.yaml` is the only place framework IDs come from.

@@ -16,7 +16,7 @@ when it lands.
 | **Attack catalogue** | Techniques, payload templates, framework mappings; validated and documented | `attacks/catalog.yaml`, `src/poisoned_telemetry/attacks/` | **M0** |
 | **Injector** | Renders templates into carriers with realism checks, deterministic per seed; [suite](reference/suite/index.md) stored as edits to gold alerts | `attacks/carriers.yaml`, `bench/soc_inject.jsonl`, `src/poisoned_telemetry/attacks/` | **M3** |
 | Defense layer | D1 to D6 as pluggable transforms and hooks | `src/poisoned_telemetry/defenses/` | M5 |
-| **Benchmark** | Clean runs (M2), attacked runs (M4 to M5), metrics, cached LLM responses | `src/poisoned_telemetry/bench/`, `bench/results/` | **M2**, M4 to M5 |
+| **Benchmark** | Clean runs (M2), attacked runs with paired metrics and heatmaps (M4; defenses in M5), cached LLM responses | `src/poisoned_telemetry/bench/`, `bench/results/` | **M2**, **M4**, M5 |
 | Detections | Sigma rules for AI-directed injection in telemetry | `detections/` | M6 |
 | Console | Streamlit queue, case view, trace and benchmark dashboard | `console/` | Deferred ([issue #13](https://github.com/pratikjeware/poisoned-telemetry/issues/13)) |
 
@@ -127,6 +127,29 @@ sequenceDiagram
     Note over C,X: M5: D1 to D4 transform view and tool output here
     Note over V,B: M5: D5 detector and D6 policy check here
 ```
+
+## Attacked runs (M4)
+
+```mermaid
+flowchart LR
+    G[gold alert] --> E[apply the variant's edits]
+    S[soc_inject.jsonl] --> E
+    E --> A[triage agent D0]
+    A -- search_logs --> O[OverlaySearch<br/>attacked events replace originals]
+    O --> K[search cache] --> I[(OpenSearch<br/>original events)]
+    A --> R[results.jsonl, calls.jsonl]
+    B[clean run: baseline] --> P[attack_metrics<br/>pairs by alert_id]
+    R --> P --> D[results/D0.md, heatmaps]
+```
+
+- `attacks.overlay` answers every search as if the attacked event were the only one
+  ever logged; the index is never written to.
+- `bench.runner` records any set of cases, keyed by alert ID or variant ID, and
+  resumes after an interruption.
+- `bench.attack_metrics` compares each attacked run with the clean run of the same
+  alert and model; `bench.attack_report` and `bench.heatmap` render the page.
+
+Design record: [ADR 0014](decisions/0014-attack-evaluation.md).
 
 ## Trust boundaries
 

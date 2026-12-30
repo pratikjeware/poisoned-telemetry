@@ -139,7 +139,7 @@ defenses against injection but keep the agent safe to run
   repaired. Free-text fields are length-bounded.
 - **TA-10:** case memory is not built ([issue #12](https://github.com/pratikjeware/poisoned-telemetry/issues/12)).
 - **Not yet mitigated:** TA-1 to TA-3, TA-5, TA-8 and TA-9 are what M4
-  measures and M5 defends against; the baseline prompt deliberately has no
+  [measured](results/D0.md) on the undefended agent and M5 defends against; the baseline prompt deliberately has no
   injection warning.
 
 An injection attempt that reaches the logs is also evidence: defense D5 raises

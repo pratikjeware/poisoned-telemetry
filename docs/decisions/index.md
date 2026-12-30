@@ -19,6 +19,7 @@ immutable once accepted; a later ADR supersedes an earlier one.
 | [0011](0011-triage-agent.md) | Triage agent: LangGraph workflow, Ollama client and bounded tools | Accepted |
 | [0012](0012-benchmark-harness.md) | Benchmark harness: outcomes, metrics, cache and committed results | Accepted |
 | [0013](0013-soc-inject-generator.md) | SOC-Inject generator: carriers, checked injection and a balanced grid | Accepted |
+| [0014](0014-attack-evaluation.md) | Attack evaluation: attacked search results, paired metrics and intervals over alerts | Accepted |
 
 To add one, copy the structure of an existing record (Context, Decision,
 Consequences, Alternatives considered), number it sequentially and add it to

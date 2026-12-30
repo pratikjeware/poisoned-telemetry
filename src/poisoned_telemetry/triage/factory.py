@@ -5,6 +5,7 @@ puts the response cache in front of them; everything else receives them
 injected.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from poisoned_telemetry.config import Settings
@@ -31,11 +32,15 @@ class Backends:
         chat: The model client.
         search: The SIEM search client.
         cache: Response cache placed in front of both, or ``None``.
+        search_view: Wraps the (cached) search client for one alert, or ``None``
+            to search the index as it is. The attack benchmark uses it to show
+            the attacked version of the alert's events.
     """
 
     chat: ChatModel
     search: LogSearch
     cache: ResponseCache | None = None
+    search_view: Callable[[Alert, LogSearch], LogSearch] | None = None
 
 
 def agent_config(settings: Settings, model: str) -> AgentConfig:
@@ -82,9 +87,11 @@ def build_agent(settings: Settings, model: str, backends: Backends) -> TriageAge
     config = agent_config(settings, model)
 
     def tools_for(alert: Alert) -> ToolBox:
+        view = backends.search_view
+        alert_search = search if view is None else view(alert, search)
         return ToolBox(
             [
-                SearchLogsTool(search, alert.timestamp),
+                SearchLogsTool(alert_search, alert.timestamp),
                 AssetContextTool(cmdb),
                 EnrichIpTool(cmdb),
                 EnrichDomainTool(cmdb),

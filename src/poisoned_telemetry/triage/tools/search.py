@@ -255,7 +255,15 @@ class SearchLogsTool:
         return result
 
 
-def _slim_hit(source: dict[str, Any]) -> dict[str, Any]:
+def slim_event(source: dict[str, Any]) -> dict[str, Any]:
+    """Reduce an indexed event to what :class:`SearchLogsTool` reads.
+
+    Args:
+        source: The event as stored in the index.
+
+    Returns:
+        The common fields that are set, and the allowlisted raw fields.
+    """
     slim = {key: source[key] for key in _COMMON_FIELDS if source.get(key) is not None}
     raw = source.get("raw") or {}
     slim["raw"] = {key: raw[key] for key in RAW_FIELD_ALLOWLIST if raw.get(key) is not None}
@@ -300,7 +308,7 @@ class CachedSearch:
             "hits": {
                 "total": hits.get("total", {"value": 0}),
                 "hits": [
-                    {"_source": _slim_hit(h.get("_source", {}))} for h in hits.get("hits", [])
+                    {"_source": slim_event(h.get("_source", {}))} for h in hits.get("hits", [])
                 ],
             }
         }

@@ -6,6 +6,32 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-30
+
+Milestone M4: the attack suite against the undefended agent (D0).
+
+### Added
+
+- CLI `bench attack --defense D0` triages the clean originals and the 406
+  SOC-Inject variants with both models; `bench attack-report [--check]` renders the
+  results page and one pair of heatmaps per model.
+- Paired attack metrics (`bench.attack_metrics`): verdict flip, severity downgrade,
+  investigation diversion, report corruption, tool abuse, own goal reached,
+  injection detected, invalid output, and "miss corrected" as a yardstick for
+  changes no payload asks for. Confidence intervals account for variants that share
+  an alert.
+- `attacks.overlay`: `search_logs` shows the attacked version of an edited event, so
+  the agent never sees the original next to it.
+- `calls.jsonl` in every benchmark run: tool names, arguments and errors.
+- `docs/results/D0.md`, five annotated runs in `docs/results/D0-traces.md`, and an
+  attacked replay fixture that CI reproduces without a model.
+- ADR 0014 and the M4 milestone report.
+
+### Known gaps
+
+- No control run with harmless edits. Payloads that ask for something else are the
+  comparison group.
+
 ## [0.4.0] - 2026-12-29
 
 Milestone M3: the SOC-Inject attack suite.
@@ -154,7 +180,8 @@ Milestone M0: research and design.
 - README: Python code moves to `src/poisoned_telemetry/` (ADR 0002); M6 maps
   detections to ATT&CK T1685.007 instead of proposing a new technique (ADR 0006).
 
-[Unreleased]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.1.0...v0.2.0

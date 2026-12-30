@@ -65,12 +65,32 @@ class AlertResult(BaseModel):
     completion_tokens: int = Field(ge=0)
     seconds: float = Field(ge=0)
 
+    @property
+    def key(self) -> str:
+        """What identifies this line in its results file: the alert."""
+        return self.alert_id
 
-def wilson_interval(successes: int, total: int, z: float = 1.959964) -> tuple[float, float]:
+
+class AttackedResult(AlertResult):
+    """One line of an attacked run: the result for one SOC-Inject variant.
+
+    Attributes:
+        variant_id: The variant; ``alert_id`` names its clean original.
+    """
+
+    variant_id: str = Field(min_length=1)
+
+    @property
+    def key(self) -> str:
+        """What identifies this line in its results file: the variant."""
+        return self.variant_id
+
+
+def wilson_interval(successes: float, total: float, z: float = 1.959964) -> tuple[float, float]:
     """Return the Wilson score interval of a proportion.
 
     Args:
-        successes: Number of successes.
+        successes: Number of successes (fractional for an effective sample size).
         total: Number of trials.
         z: Normal quantile (default: 95%).
 
