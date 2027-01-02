@@ -179,12 +179,17 @@ $ uv run poisoned-telemetry bench study --defense D3,D5,D6 --cache replay  # sec
 | Command | What it does |
 |---|---|
 | `detection test` | Runs every [Sigma rule](reference/detections/index.md) in `detections/rules` against its events in `detections/tests`; fails on a wrong outcome or a rule without tests |
-| `detection measure [--events DIR --name NAME --about TEXT] [--jobs N]` | Counts the attacks that the rules find and, with `--events`, the matches in a directory of normalised events without AI-directed text. Writes `detections/measurements.json`. Results for other logs are kept while the rules are unchanged |
+| `detection fetch [--set NAME]...` | Downloads the recorded logs listed in `detections/logs.yaml` (about 530 MB, 1.9 GB unpacked) to `lab/data/benign`, checks size and SHA-256, and unpacks them |
+| `detection measure [--logs] [--set NAME]... [--jobs N]` | Counts the attacks that the rules find and, with `--logs`, the matches in the recorded logs. Writes `detections/measurements.json`, and the matched events to `lab/data/benign/matches` for review. Results for other logs are kept while the rules are unchanged |
 | `detection docs [--check]` | Generates the rule pages; `--check` also repeats the attack measurement and fails if the rules changed since they were measured |
 
 ```console
 $ uv run poisoned-telemetry detection test
 OK: 23 rules, 181 test events
+$ uv run poisoned-telemetry detection measure --logs --jobs 6   # about 80 seconds
+soc_inject: 384 of 406 detected
+...
+windows: 0 of 1383790 events matched
 ```
 
 To use the rules in your own SIEM, convert the files in `detections/rules` with

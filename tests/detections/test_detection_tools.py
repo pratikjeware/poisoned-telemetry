@@ -11,6 +11,7 @@ from sigma.collection import SigmaCollection
 from typer.testing import CliRunner
 
 from poisoned_telemetry.cli import app
+from poisoned_telemetry.detections import measure
 from poisoned_telemetry.detections.cases import (
     CaseFile,
     DetectionError,
@@ -19,11 +20,12 @@ from poisoned_telemetry.detections.cases import (
 )
 from poisoned_telemetry.detections.docgen import rule_docs
 from poisoned_telemetry.detections.measure import (
-    MAX_EXAMPLES,
+    MAX_MATCHES,
     RuleSource,
-    measure_events,
+    measure_logs,
     read_measurements,
 )
+from poisoned_telemetry.detections.readers import find_logs
 from poisoned_telemetry.lab.alerting import RuleRef, load_rules
 from poisoned_telemetry.lab.normalize import parse_record, write_events
 from poisoned_telemetry.lab.schema import LogEvent, Source
@@ -70,6 +72,7 @@ def env(tmp_path: Path) -> dict[str, str]:
         "PT_DETECTION_TESTS_DIR": str(tmp_path / "tests"),
         "PT_DETECTION_RESULTS_PATH": str(tmp_path / "measurements.json"),
         "PT_DETECTION_DOCS_DIR": str(tmp_path / "pages"),
+        "PT_LAB_DATA_DIR": str(tmp_path / "data"),
     }
 
 
@@ -149,17 +152,41 @@ def test_wrong_outcomes_and_missing_files_are_reported(env: dict[str, str]) -> N
     assert "Curl: matched: m0" in report.failures
 
 
-def test_scope_hits_and_examples(tmp_path: Path, env: dict[str, str]) -> None:
-    write_events(tmp_path / "a.jsonl", _events(MAX_EXAMPLES + 5, "curl/8"))
-    write_events(tmp_path / "b.jsonl", _events(2, "curl/8") + _events(3, "Wget/1"))
+def test_scope_hits_and_matches(tmp_path: Path, env: dict[str, str]) -> None:
+    write_events(tmp_path / "a.jsonl", _events(MAX_MATCHES + 5, "curl/8"))
+    write_events(tmp_path / "b.jsonl", _events(3, "Wget/1") + _events(2, "curl/8"))
     source = RuleSource(Path(env["PT_DETECTION_RULES_DIR"]), PIPELINE)
-    result = measure_events(source, tmp_path.glob("*.jsonl"), "Test", jobs=2)
-    assert (result.events, result.hit_events) == (MAX_EXAMPLES + 10, MAX_EXAMPLES + 7)
-    assert result.scope == {RULE_ID: MAX_EXAMPLES + 10}
-    assert result.rules == {RULE_ID: MAX_EXAMPLES + 7}
-    assert len(result.examples[RULE_ID]) == MAX_EXAMPLES
-    with pytest.raises(DetectionError, match="no files"):
-        measure_events(source, [], "Test", jobs=1)
+    logs = find_logs(tmp_path, "events")
+    result, matches = measure_logs(source, logs, jobs=2)
+    assert (result.events, result.hit_events) == (MAX_MATCHES + 10, MAX_MATCHES + 7)
+    assert result.scope == {RULE_ID: MAX_MATCHES + 10}
+    assert result.rules == {RULE_ID: MAX_MATCHES + 7}
+    assert len(matches) == MAX_MATCHES + 2
+    assert [(m.file, m.record) for m in matches[-2:]] == [
+        (f"{tmp_path.name}/b.jsonl", 4 + i) for i in (0, 1)
+    ]
+    assert measure_logs(source, logs, jobs=1) == (result, matches)
+
+
+def test_events_without_a_searched_field_are_out_of_scope(
+    tmp_path: Path, env: dict[str, str]
+) -> None:
+    record: dict[str, JsonValue] = {"ts": "2026-06-01T10:00:00Z", "uri": "/"}
+    write_events(tmp_path / "a.jsonl", [parse_record(Source.ZEEK_HTTP, record, "0" * 16, "d")])
+    source = RuleSource(Path(env["PT_DETECTION_RULES_DIR"]), PIPELINE)
+    result, _ = measure_logs(source, find_logs(tmp_path, "events"), jobs=1)
+    assert (result.events, result.scope) == (1, {})
+
+
+def test_forgetting_outcomes_changes_nothing(
+    tmp_path: Path, env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    events = [e for i in range(6) for e in _events(1, f"curl/{i % 3}") + _events(1, "Wget/1")]
+    write_events(tmp_path / "a.jsonl", events)
+    source = RuleSource(Path(env["PT_DETECTION_RULES_DIR"]), PIPELINE)
+    monkeypatch.setattr(measure, "MAX_REMEMBERED", 1)
+    result, _ = measure_logs(source, find_logs(tmp_path, "events"), jobs=1)
+    assert (result.events, result.hit_events) == (12, 6)
 
 
 def test_hash_follows_rules(env: dict[str, str]) -> None:
@@ -172,29 +199,26 @@ def test_hash_follows_rules(env: dict[str, str]) -> None:
 
 def test_measure_then_docs_then_drift(tmp_path: Path, env: dict[str, str]) -> None:
     assert _run(env, "docs")[0] == 1  # nothing measured yet
-    write_events(tmp_path / "logs/a.jsonl", _events(4, "curl/8"))
-    logs = ("--events", str(tmp_path / "logs"), "--name", "mine")
-    assert _run(env, "measure", *logs)[0] == 1  # no description
-    code, output = _run(env, "measure", *logs, "--about", "Four requests.", "--jobs", "1")
+    code, output = _run(env, "measure", "--logs", "--set", "lab", "--jobs", "1")
+    assert code == 1
+    assert "lab build" in output
+    write_events(tmp_path / "data/normalized/a.jsonl", _events(4, "curl/8"))
+    code, output = _run(env, "measure", "--logs", "--set", "lab", "--jobs", "1")
     assert code == 0
-    assert "mine: 4 of 4 events matched" in output
-    assert "mine: 4 of 4 events matched" in _run(env, "measure")[1]  # kept: same rules
+    assert "lab: 4 of 4 events matched" in output
+    matches = (tmp_path / "data/benign/matches/lab.jsonl").read_text(encoding="utf-8")
+    assert len(matches.splitlines()) == 4
+    assert "lab: 4 of 4 events matched" in _run(env, "measure")[1]  # kept: same rules
     assert _run(env, "docs", "--check")[0] == 1  # no pages yet
     assert "Wrote 2 of 2" in _run(env, "docs")[1]
     assert _run(env, "docs", "--check")[0] == 0
-    dns = [parse_record(Source.ZEEK_DNS, {"ts": "2026-06-01T10:00:00Z"}, "0" * 16, "d")]
-    write_events(tmp_path / "dns/a.jsonl", dns)
-    other = ("--events", str(tmp_path / "dns"), "--name", "dns", "--about", "One query.")
-    assert "dns: 0 of 1 events matched" in _run(env, "measure", *other)[1]
-    assert "Wrote 2 of 2" in _run(env, "docs")[1]
     page = (tmp_path / "pages/index.md").read_text(encoding="utf-8")
-    assert "`dns`: no such logs" in page
-    assert "`mine`: 4 of 4 events matched" in page
+    assert "`lab`: 4 of 4 events matched" in page
 
     rule = tmp_path / "rules/web/curl.yml"
     rule.write_text(RULE.replace("level: low", "level: high"), encoding="utf-8")
     assert _run(env, "docs", "--check")[0] == 1  # the rules changed
-    assert "mine" not in _run(env, "measure")[1].splitlines()[-1]  # dropped: other rules
+    assert "lab" not in _run(env, "measure")[1].splitlines()[-1]  # dropped: other rules
     assert read_measurements(tmp_path / "measurements.json").datasets == {}
 
 

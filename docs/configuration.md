@@ -102,5 +102,6 @@ Secrets are only ever read from the environment or `.env`.
 |---|---|---|---|
 | `PT_DETECTION_RULES_DIR` | path | `detections/rules` | Sigma rules for AI-directed text; every `*.yml` below it is loaded |
 | `PT_DETECTION_TESTS_DIR` | path | `detections/tests` | Test events, one file per rule |
+| `PT_DETECTION_LOGS_PATH` | path | `detections/logs.yaml` | Recorded logs to measure false positives on, with size and SHA-256 |
 | `PT_DETECTION_RESULTS_PATH` | path | `detections/measurements.json` | Measured hits and false positives, with a hash of the rules |
 | `PT_DETECTION_DOCS_DIR` | path | `docs/reference/detections` | Where `detection docs` writes its pages |

@@ -22,7 +22,7 @@ from sigma.exceptions import SigmaError
 from sigma.matching import Event, EventLogSource, SigmaMatcher
 from sigma.matching.rule_matcher import SigmaRuleMatcher
 from sigma.processing.pipeline import ProcessingPipeline
-from sigma.rule import SigmaRule
+from sigma.rule import SigmaDetection, SigmaRule
 
 from poisoned_telemetry.lab.schema import LogEvent, LogSourceRef
 
@@ -134,6 +134,14 @@ def load_pipeline(path: Path) -> ProcessingPipeline:
         raise AlertingError(f"{path}: cannot load processing pipeline: {exc}") from exc
 
 
+def _field_names(detection: SigmaDetection) -> Iterator[str]:
+    for item in detection.detection_items:
+        if isinstance(item, SigmaDetection):
+            yield from _field_names(item)
+        elif item.field is not None:
+            yield item.field
+
+
 def _logsource(ref: LogSourceRef) -> EventLogSource:
     return EventLogSource(category=ref.category, product=ref.product, service=ref.service)
 
@@ -200,10 +208,22 @@ class LabMatcher:
             self._matcher = _RoutingCacheMatcher(collection, pipeline)
         except SigmaError as exc:
             raise AlertingError(f"cannot compile Sigma rule: {exc}") from exc
-        self._refs = {
-            id(rule): RuleRef.from_rule(rule)
-            for rule in collection.rules
-            if isinstance(rule, SigmaRule)
+        self._rules = [rule for rule in collection.rules if isinstance(rule, SigmaRule)]
+        self._refs = {id(rule): RuleRef.from_rule(rule) for rule in self._rules}
+
+    def rule_fields(self) -> dict[str, frozenset[str]]:
+        """Return the event fields that each rule looks at, after field mapping.
+
+        Returns:
+            Field names by rule ID.
+        """
+        return {
+            self._refs[id(rule)].id: frozenset(
+                name
+                for detection in rule.detection.detections.values()
+                for name in _field_names(detection)
+            )
+            for rule in self._rules
         }
 
     def rules_for(self, logsources: Iterable[LogSourceRef]) -> set[str]:

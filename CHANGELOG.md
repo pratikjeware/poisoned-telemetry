@@ -6,17 +6,28 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-Milestone M6, in progress: Sigma rules for AI-directed text in logs.
+## [0.7.0] - 2027-01-02
+
+Milestone M6: Sigma rules for AI-directed text in logs.
 
 ### Added
 
 - 23 Sigma rules in `detections/rules` for web, DNS, CloudTrail and Windows logs, mapped to
   ATT&CK T1685.007 and T1698, with 181 test events in `detections/tests`.
-- `detection test`, `detection measure` and `detection docs [--check]`: test the rules, count
-  hits on the attack sets and matches in recorded logs, and generate the reference pages.
-  Measurements carry a hash of the rules, and CI fails when the rules changed since.
-- `LabMatcher.rules_for`, `normalize.iter_events`.
-- ADR 0016.
+- `detection test`, `detection fetch`, `detection measure` and `detection docs [--check]`: test
+  the rules, download recorded logs, count hits on the attack sets and matches in those logs,
+  and generate the reference pages. Measurements carry a hash of the rules, and CI fails when
+  the rules changed since.
+- `detections/logs.yaml`: 4.1 million recorded events of four publishers, pinned by size and
+  SHA-256, and readers for Windows `.evtx`, Zeek text logs and packed CloudTrail files.
+- Dependency `evtx` (MIT).
+- `LabMatcher.rules_for` and `rule_fields`, `normalize.iter_events`.
+- ADR 0016 and the M6 milestone report.
+
+### Changed
+
+- `lab.manifest.RemoteFile` holds what every pinned download needs; `Dataset` extends it.
+  Uncompressed `tar` archives are accepted.
 
 ### Fixed
 
@@ -229,7 +240,8 @@ Milestone M0: research and design.
 - README: Python code moves to `src/poisoned_telemetry/` (ADR 0002); M6 maps
   detections to ATT&CK T1685.007 instead of proposing a new technique (ADR 0006).
 
-[Unreleased]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.3.0...v0.4.0

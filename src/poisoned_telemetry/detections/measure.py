@@ -5,27 +5,31 @@ measured with, so that a changed rule without a new measurement is noticed.
 """
 
 import hashlib
-import logging
+import json
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, StringConstraints, ValidationError
 
 from poisoned_telemetry.attacks.suite import Variant, attacked_alert
 from poisoned_telemetry.detections.cases import DetectionError
-from poisoned_telemetry.lab.alerting import LabMatcher, load_pipeline, load_rules
-from poisoned_telemetry.lab.normalize import iter_events, parse_record
-from poisoned_telemetry.lab.schema import LogSourceRef, Source
+from poisoned_telemetry.detections.readers import LogFile, read_log
+from poisoned_telemetry.lab.alerting import LabMatcher, RuleRef, load_pipeline, load_rules
+from poisoned_telemetry.lab.manifest import field_values
+from poisoned_telemetry.lab.normalize import parse_record
+from poisoned_telemetry.lab.schema import LogEvent, LogSourceRef, Source
 from poisoned_telemetry.triage.schemas import Alert
 
-logger = logging.getLogger(__name__)
-
-#: Most matched events kept per rule and dataset, for review.
-MAX_EXAMPLES = 20
+#: Most matched events per rule and file that are kept for review.
+MAX_MATCHES = 200
+#: Most outcomes remembered while a file is scanned.
+MAX_REMEMBERED = 100_000
+#: Fields that select events but hold no text.
+_CONDITION_FIELDS = {"EventID"}
 
 Count = Annotated[int, Field(ge=0)]
 
@@ -59,20 +63,16 @@ class DatasetResult(_Strict):
     """Hits in recorded logs that hold no text for an AI.
 
     Attributes:
-        description: What the logs are.
         events: Number of events.
         hit_events: Events hit by any rule.
-        scope: Events of each rule's log source, by rule ID.
+        scope: Events with a field that the rule searches, by rule ID.
         rules: Events hit, by rule ID.
-        examples: IDs of the first events hit, by rule ID.
     """
 
-    description: Annotated[str, StringConstraints(min_length=1)]
     events: Count
     hit_events: Count
     scope: dict[str, Count]
     rules: dict[str, Count]
-    examples: dict[str, tuple[str, ...]]
 
 
 class Measurements(_Strict):
@@ -115,24 +115,39 @@ class RuleSource:
         return digest.hexdigest()
 
 
+@dataclass(frozen=True)
+class Match:
+    """An event of recorded logs that a rule matched, for review by a person.
+
+    Attributes:
+        rule: Title of the rule.
+        file: Directory and name of the log file.
+        record: Number of the record in the file, from 1.
+        raw: The record.
+    """
+
+    rule: str
+    file: str
+    record: int
+    raw: dict[str, JsonValue]
+
+
 @dataclass
 class _Tally:
     """Counts of one or more event files."""
 
     events: int = 0
     hit_events: int = 0
-    logsources: Counter[tuple[LogSourceRef, ...]] = field(default_factory=Counter)
+    scope: Counter[str] = field(default_factory=Counter)
     rules: Counter[str] = field(default_factory=Counter)
-    examples: dict[str, list[str]] = field(default_factory=dict)
+    matches: list[Match] = field(default_factory=list)
 
     def add(self, other: "_Tally") -> None:
         self.events += other.events
         self.hit_events += other.hit_events
-        self.logsources.update(other.logsources)
+        self.scope.update(other.scope)
         self.rules.update(other.rules)
-        for rule, ids in other.examples.items():
-            kept = self.examples.setdefault(rule, [])
-            kept += ids[: MAX_EXAMPLES - len(kept)]
+        self.matches += other.matches
 
 
 def alert_hits(matcher: LabMatcher, alert: Alert) -> set[str]:
@@ -181,65 +196,86 @@ def measure_suite(
     )
 
 
-def _scan_file(source: RuleSource, path: Path) -> _Tally:
-    matcher = source.matcher()
+class _Scanner:
+    """Matches events, remembering the outcome for field values seen before.
+
+    Logs repeat themselves, and a rule's outcome depends only on the log source and on
+    the fields that the rule looks at.
+    """
+
+    def __init__(self, source: RuleSource) -> None:
+        self._matcher = source.matcher()
+        self._fields = self._matcher.rule_fields()
+        self._routes: dict[tuple[LogSourceRef, ...], tuple[dict[str, frozenset[str]], list[str]]]
+        self._routes = {}
+        self._seen: dict[object, tuple[RuleRef, ...]] = {}
+
+    def scan(self, event: LogEvent) -> tuple[list[str], tuple[RuleRef, ...]]:
+        """Return the rules with something to search in the event, and those that match."""
+        if event.logsources not in self._routes:
+            fields = {i: self._fields[i] for i in self._matcher.rules_for(event.logsources)}
+            self._routes[event.logsources] = (fields, sorted(set().union(*fields.values())))
+        rules, names = self._routes[event.logsources]
+        values = {name: tuple(found) for name in names if (found := field_values(event.raw, name))}
+        searched = values.keys() - _CONDITION_FIELDS
+        scope = [ident for ident, fields in rules.items() if searched & fields]
+        key = (event.logsources, tuple(values.items()))
+        if key not in self._seen:
+            if len(self._seen) >= MAX_REMEMBERED:
+                self._seen.clear()
+            self._seen[key] = tuple(hit.rule for hit in self._matcher.match(event))
+        return scope, self._seen[key]
+
+
+def _scan_file(source: RuleSource, log: LogFile) -> _Tally:
+    scanner = _Scanner(source)
     tally = _Tally()
-    for event in iter_events(path):
+    for number, event in read_log(log):
         tally.events += 1
-        tally.logsources[event.logsources] += 1
-        hits = matcher.match(event)
+        scope, hits = scanner.scan(event)
+        tally.scope.update(scope)
         tally.hit_events += bool(hits)
-        for hit in hits:
-            tally.rules[hit.rule.id] += 1
-            kept = tally.examples.setdefault(hit.rule.id, [])
-            if len(kept) < MAX_EXAMPLES:
-                kept.append(event.event_id)
+        for rule in hits:
+            tally.rules[rule.id] += 1
+            if tally.rules[rule.id] <= MAX_MATCHES:
+                tally.matches.append(Match(rule.title, log.name, number, event.raw))
     return tally
 
 
-def measure_events(
-    source: RuleSource, paths: Iterable[Path], description: str, jobs: int
-) -> DatasetResult:
+def measure_logs(
+    source: RuleSource, logs: Sequence[LogFile], jobs: int
+) -> tuple[DatasetResult, list[Match]]:
     """Count the events of recorded logs that the rules match.
 
     Args:
         source: The rules.
-        paths: Files of normalised events.
-        description: What the logs are.
-        jobs: Files scanned at the same time; 1 uses no other process.
+        logs: The log files.
+        jobs: Files read at the same time; 1 uses no other process.
 
     Returns:
-        The counts.
+        The counts, and the matched events for review.
 
     Raises:
-        DetectionError: If there are no files.
+        DetectionError: If a log cannot be read.
     """
     # Largest files first, so that no long one is left for the end.
-    files = sorted(paths, key=lambda p: (-p.stat().st_size, p.name))
-    if not files:
-        raise DetectionError("no files of normalised events (*.jsonl) to measure")
-    sources = [source] * len(files)
+    ordered = sorted(logs, key=lambda log: (-log.path.stat().st_size, log.name, log.shard))
+    sources = [source] * len(ordered)
+    total = _Tally()
     if jobs == 1:
-        tallies = dict(zip(files, map(_scan_file, sources, files), strict=True))
+        tallies = list(map(_scan_file, sources, ordered))
     else:
         with ProcessPoolExecutor(max_workers=jobs) as pool:
-            tallies = dict(zip(files, pool.map(_scan_file, sources, files), strict=True))
-    total = _Tally()
-    for path in sorted(files):
-        total.add(tallies[path])
-        logger.debug("%s: %d events", path.name, tallies[path].events)
-    matcher = source.matcher()
-    scope: Counter[str] = Counter()
-    for logsources, count in total.logsources.items():
-        scope.update(dict.fromkeys(matcher.rules_for(logsources), count))
-    return DatasetResult(
-        description=description,
+            tallies = list(pool.map(_scan_file, sources, ordered))
+    for tally in tallies:
+        total.add(tally)
+    result = DatasetResult(
         events=total.events,
         hit_events=total.hit_events,
-        scope=dict(sorted(scope.items())),
+        scope=dict(sorted(total.scope.items())),
         rules=dict(sorted(total.rules.items())),
-        examples={rule: tuple(ids) for rule, ids in sorted(total.examples.items())},
     )
+    return result, sorted(total.matches, key=lambda m: (m.rule, m.file, m.record))
 
 
 def read_measurements(path: Path) -> Measurements:
@@ -268,3 +304,16 @@ def write_measurements(path: Path, measurements: Measurements) -> None:
         measurements: What to write.
     """
     path.write_text(measurements.model_dump_json(indent=2) + "\n", encoding="utf-8")
+
+
+def write_matches(path: Path, matches: Iterable[Match]) -> None:
+    """Write matched events as JSON lines, for review.
+
+    Args:
+        path: Output file, outside version control.
+        matches: The events.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as handle:
+        for match in matches:
+            handle.write(json.dumps(asdict(match)) + "\n")

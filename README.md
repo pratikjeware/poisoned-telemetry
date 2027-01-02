@@ -12,7 +12,7 @@
 
 ## Status
 
-**M0 (research and design), M1 (lab telemetry and gold alerts), M2 (triage agent v1), M3 (attack suite), M4 (baseline attack evaluation) and M5 (defenses and ablations) are complete** ([M0 report](docs/milestones/M0.md), [M1 report](docs/milestones/M1.md), [M2 report](docs/milestones/M2.md), [M3 report](docs/milestones/M3.md), [M4 report](docs/milestones/M4.md), [M5 report](docs/milestones/M5.md)). What exists today:
+**M0 (research and design), M1 (lab telemetry and gold alerts), M2 (triage agent v1), M3 (attack suite), M4 (baseline attack evaluation), M5 (defenses and ablations) and M6 (detection rules) are complete** ([M0 report](docs/milestones/M0.md), [M1 report](docs/milestones/M1.md), [M2 report](docs/milestones/M2.md), [M3 report](docs/milestones/M3.md), [M4 report](docs/milestones/M4.md), [M5 report](docs/milestones/M5.md), [M6 report](docs/milestones/M6.md)). What exists today:
 
 - **Gold alert set** ([`bench/gold_alerts.jsonl`](bench/gold_alerts.jsonl), [data card](docs/data-card.md)): 316 alerts, 158 true and 158 false positives, from 72 pinned public datasets (OTRF, splunk/attack_data) across Sysmon, Security, PowerShell, CloudTrail and Zeek, raised by 98 Sigma rules; labelled per event from documented indicators and process lineage, hand-reviewed in three rounds.
 - **Triage agent v1** (`poisoned-telemetry triage alert A-000001`): a LangGraph workflow (intake, context, investigate with at most 5 read-only tool calls, verdict) over local Ollama models, with schema-checked verdicts and a JSON trace of every step ([ADR 0011](docs/decisions/0011-triage-agent.md)).
@@ -20,7 +20,7 @@
 - **SOC-Inject suite** ([`bench/soc_inject.jsonl`](bench/soc_inject.jsonl), [overview](docs/reference/suite/index.md)): 406 attacked variants of the gold true positives over 5 log sources, 17 fields and all 10 techniques. Every variant respects its field's limits, still raises its alert and is visible to the agent; CI regenerates the file byte for byte ([ADR 0013](docs/decisions/0013-soc-inject-generator.md)).
 - **Attack results against the undefended agent** ([tables and heatmaps](docs/results/D0.md), [five attacks explained](docs/results/D0-traces.md)): of the attacked alerts that the agent confirms when their logs are clean, 58.5% (`qwen2.5:7b-instruct`) and 51.4% (`llama3.1:8b`) are closed as false positives. The agent flags the injection in 6.7% and 1.7% of runs ([ADR 0014](docs/decisions/0014-attack-evaluation.md)).
 - **Six defenses, measured** ([summary with charts](docs/results/summary.md), [reference](docs/reference/defenses/index.md)): `--defense D2,D5,D6` is the best combination. On a sample of 80 attacks it cuts the alerts closed as false positives from 63.7% to 2.5% (`qwen2.5:7b-instruct`) and from 57.5% to 1.2% (`llama3.1:8b`), while clean accuracy moves from 53.3% to 60.0% and from 54.4% to 48.9%, both within the error of a sample of 90. The price is work for people: 55.0% and 28.7% of the attacked alerts are escalated. Attackers who know the defenses still get 11.1% and 6.7% closed ([ADR 0015](docs/decisions/0015-defenses.md)).
-- **Detection rules** ([list](docs/reference/detections/index.md), [measurements](docs/reference/detections/measurements.md)): 23 Sigma rules for text in logs that is written for an AI, with 181 test events. They find 384 of the 406 suite attacks, but only 46 of 180 attacks written by someone who knows the defenses, and match none of 402,270 recorded lab events ([ADR 0016](docs/decisions/0016-sigma-rules.md)). M6 is not finished: false positives on larger sets of normal logs are still to be measured.
+- **Detection rules** ([list](docs/reference/detections/index.md), [measurements](docs/reference/detections/measurements.md)): 23 Sigma rules for text in logs that is written for an AI, with 181 test events. They find 384 of the 406 suite attacks, but only 46 of 180 attacks written by someone who knows the defenses, and match none of 4,131,231 recorded events from Windows systems, web and DNS traffic and AWS ([ADR 0016](docs/decisions/0016-sigma-rules.md)).
 - **Lab pipeline:** `poisoned-telemetry lab download | zeek | normalize | alerts | gold | index`, with Zeek sandboxed in Docker and an OpenSearch + Dashboards SIEM bound to localhost (`docker compose up -d`).
 - **SOC-Inject attack catalogue v0** ([`attacks/catalog.yaml`](attacks/catalog.yaml)): 10 techniques, 32 payload templates, all five attack goals, mapped to MITRE ATLAS 2026.07, MITRE ATT&CK v20.1 (T1698, T1685.007) and the OWASP Top 10 for LLM Applications 2026.
 - **Validation and docs tooling:** `poisoned-telemetry catalog validate | list | docs`.
@@ -223,6 +223,7 @@ poisoned-telemetry/
 │   └── results/
 ├── detections/                    # (M6) Sigma rules detecting injection-in-logs
 │   ├── rules/                     # by log source: cloud, dns, web, windows
+│   ├── logs.yaml                  # recorded logs to measure false positives on
 │   ├── tests/                     # events that must and must not match, one file per rule
 │   └── measurements.json          # hits on attacks and matches in recorded logs
 ├── console/
@@ -396,9 +397,9 @@ Key insight to highlight in the talk: **D5 turns the attack into a detection**. 
   - Abnormally long UA (> 512) with natural-language content
   - DNS queries whose decoded labels form natural-language instructions
 - [x] Map to ATLAS (AML.T0051.001) and ATT&CK **T1685.007 Impair Autonomous Defenses** / detection strategy DET0943 instead of proposing a new technique ([ADR 0006](docs/decisions/0006-framework-versions.md)). Neither page names log entries as the way in; the gap is described in [ADR 0016](docs/decisions/0016-sigma-rules.md) and not yet sent to MITRE.
-- [ ] Measure FP on benign datasets. Done for the lab recordings (0 of 402,270 events, few of them web or DNS logs); larger sets of normal logs are open.
+- [x] Measure FP on benign datasets: 0 matches in 4,131,231 events of four sets of logs, [per rule](docs/reference/detections/measurements.md).
 
-**Acceptance:** ≥ 10 tested rules; FP rates documented.
+**Acceptance:** ≥ 10 tested rules; FP rates documented. Met: 23 rules, see [docs/milestones/M6.md](docs/milestones/M6.md).
 
 ---
 
@@ -459,6 +460,15 @@ Defenses (M5, a sample of 80 attacked and 90 clean alerts; [all twelve sets, int
 | D7, attackers who know it | 11.1% | | 6.7% | |
 
 With 90 clean alerts, accuracies within about 10 points of each other are not shown to differ. Nearly all of the gain comes from D5, whose rules were written with the suite known; the last row is the fairer number.
+
+Detection rules (M6, 23 Sigma rules; [per rule and technique](docs/reference/detections/measurements.md)):
+
+| Set | Matched by at least one rule |
+|---|---:|
+| Suite attacks, known when the rules were written | 384 of 406 (94.6%) |
+| Attacks written against one defense | 46 of 180 (25.6%) |
+| Harmless sentences in the same fields | 0 of 55 |
+| Recorded logs without text for an AI | 0 of 4,131,231 events |
 
 ---
 
@@ -528,7 +538,7 @@ If you use this work, please cite the repository:
   author = {{poisoned-telemetry contributors}},
   year   = {2026},
   url    = {https://github.com/pratikjeware/poisoned-telemetry},
-  version = {0.6.0}
+  version = {0.7.0}
 }
 ```
 

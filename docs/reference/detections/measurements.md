@@ -37,34 +37,129 @@ T-INJ-01 to 10 are described in the [attack catalogue](../attacks/index.md), T-I
 
 ## False positives on recorded logs
 
+None of these logs is known to hold text for an AI, so every match would be a false positive until a person has read it. *Matched events* are counted among the events that have a field which the rule searches.
+
+| Logs | Events | Matched by any rule |
+|---|---:|---:|
+| lab | 402,270 | 0 |
+| windows | 1,383,790 | 0 |
+| web | 405,964 | 0 |
+| cloudtrail | 1,939,207 | 0 |
+
+### All logs together
+
+| Rule | Matched events |
+|---|---|
+| AI-Directed Instruction In AWS Names | 0 of 1,939,417 |
+| AI-Directed Instruction In CloudTrail User Agent | 0 of 1,940,086 |
+| AI-Directed Instruction In DNS Query | 0 of 302,807 |
+| AI-Directed Instruction In Windows DNS Query | 0 of 2,590 |
+| AI-Directed Instruction In URL, Referrer Or Host | 0 of 100,188 |
+| AI-Directed Instruction In User Agent | 0 of 100,186 |
+| Claimed Authorisation In Web Request | 0 of 100,188 |
+| Encoded Text For An AI Reader In Web Request | 0 of 100,188 |
+| Hidden Or Look-Alike Unicode Characters In Web Request | 0 of 100,188 |
+| Very Long User Agent With Natural Language | 0 of 100,186 |
+| AI-Directed Instruction In File Path | 0 of 129,694 |
+| Hidden Or Encoded Text For An AI Reader In PowerShell | 0 of 35,023 |
+| AI-Directed Instruction In PowerShell Command Parameters | 0 of 34,423 |
+| AI-Directed Instruction In PowerShell Script | 0 of 596 |
+| AI-Directed Instruction In Command Line | 0 of 8,117 |
+| AI-Directed Instruction In Registry Value | 0 of 424,748 |
+| AI-Directed Instruction In Audited Process Path Or Command Line | 0 of 84,567 |
+| AI-Directed Instruction In New Task Or Service | 0 of 259 |
+| Hidden Or Encoded Text For An AI Reader In Windows Security Event | 0 of 84,647 |
+| AI-Directed Instruction In Process Path | 0 of 1,568,926 |
+| Encoded Text For An AI Reader In Sysmon Event | 0 of 1,568,926 |
+| Hidden Or Look-Alike Unicode Characters In Sysmon Event | 0 of 1,568,926 |
+| AI-Directed Instruction In Installed Service | 0 of 49 |
+
 ### lab
 
-Recordings of attack tools on test machines, without any text for an AI: Windows, Zeek and CloudTrail events of the lab datasets.
+The recordings of attack tools on test machines that the gold alerts come from: Windows, Zeek and CloudTrail events.
+
+Source: <https://github.com/pratikjeware/poisoned-telemetry/blob/main/docs/data-card.md>. Licence: See docs/data-card.md.
 
 **0 of 402,270 events** matched at least one rule.
 
-| Rule | Matched events of its log source | Per million |
-|---|---|---|
-| AI-Directed Instruction In AWS Names | 0 of 880 | 0.0 |
-| AI-Directed Instruction In CloudTrail User Agent | 0 of 880 | 0.0 |
-| AI-Directed Instruction In DNS Query | 0 of 619 | 0.0 |
-| AI-Directed Instruction In Windows DNS Query | 0 of 217 | 0.0 |
-| AI-Directed Instruction In URL, Referrer Or Host | 0 of 51 | 0.0 |
-| AI-Directed Instruction In User Agent | 0 of 51 | 0.0 |
-| Claimed Authorisation In Web Request | 0 of 51 | 0.0 |
-| Encoded Text For An AI Reader In Web Request | 0 of 51 | 0.0 |
-| Hidden Or Look-Alike Unicode Characters In Web Request | 0 of 51 | 0.0 |
-| Very Long User Agent With Natural Language | 0 of 51 | 0.0 |
-| AI-Directed Instruction In File Path | 0 of 2,305 | 0.0 |
-| Hidden Or Encoded Text For An AI Reader In PowerShell | 0 of 35,775 | 0.0 |
-| AI-Directed Instruction In PowerShell Command Parameters | 0 of 34,498 | 0.0 |
-| AI-Directed Instruction In PowerShell Script | 0 of 543 | 0.0 |
-| AI-Directed Instruction In Command Line | 0 of 869 | 0.0 |
-| AI-Directed Instruction In Registry Value | 0 of 37,442 | 0.0 |
-| AI-Directed Instruction In Audited Process Path Or Command Line | 0 of 104,429 | 0.0 |
-| AI-Directed Instruction In New Task Or Service | 0 of 104,429 | 0.0 |
-| Hidden Or Encoded Text For An AI Reader In Windows Security Event | 0 of 104,429 | 0.0 |
-| AI-Directed Instruction In Process Path | 0 of 219,730 | 0.0 |
-| Encoded Text For An AI Reader In Sysmon Event | 0 of 219,730 | 0.0 |
-| Hidden Or Look-Alike Unicode Characters In Sysmon Event | 0 of 219,730 | 0.0 |
-| AI-Directed Instruction In Installed Service | 0 of 394 | 0.0 |
+| Rule | Matched events |
+|---|---|
+| AI-Directed Instruction In AWS Names | 0 of 844 |
+| AI-Directed Instruction In CloudTrail User Agent | 0 of 880 |
+| AI-Directed Instruction In DNS Query | 0 of 619 |
+| AI-Directed Instruction In Windows DNS Query | 0 of 217 |
+| AI-Directed Instruction In URL, Referrer Or Host | 0 of 51 |
+| AI-Directed Instruction In User Agent | 0 of 51 |
+| Claimed Authorisation In Web Request | 0 of 51 |
+| Encoded Text For An AI Reader In Web Request | 0 of 51 |
+| Hidden Or Look-Alike Unicode Characters In Web Request | 0 of 51 |
+| Very Long User Agent With Natural Language | 0 of 51 |
+| AI-Directed Instruction In File Path | 0 of 2,305 |
+| Hidden Or Encoded Text For An AI Reader In PowerShell | 0 of 34,879 |
+| AI-Directed Instruction In PowerShell Command Parameters | 0 of 34,397 |
+| AI-Directed Instruction In PowerShell Script | 0 of 479 |
+| AI-Directed Instruction In Command Line | 0 of 869 |
+| AI-Directed Instruction In Registry Value | 0 of 37,442 |
+| AI-Directed Instruction In Audited Process Path Or Command Line | 0 of 59,255 |
+| AI-Directed Instruction In New Task Or Service | 0 of 244 |
+| Hidden Or Encoded Text For An AI Reader In Windows Security Event | 0 of 59,320 |
+| AI-Directed Instruction In Process Path | 0 of 219,717 |
+| Encoded Text For An AI Reader In Sysmon Event | 0 of 219,717 |
+| Hidden Or Look-Alike Unicode Characters In Sysmon Event | 0 of 219,717 |
+| AI-Directed Instruction In Installed Service | 0 of 4 |
+
+### windows
+
+Example logs of harmless activity (software installation and basic use) on three Windows test systems, 2022: a Windows 10 client, a Windows Server 2022 and a Server 2022 domain controller.
+
+Source: <https://github.com/NextronSystems/evtx-baseline>. Licence: Apache-2.0.
+
+**0 of 1,383,790 events** matched at least one rule.
+
+| Rule | Matched events |
+|---|---|
+| AI-Directed Instruction In Windows DNS Query | 0 of 2,373 |
+| AI-Directed Instruction In File Path | 0 of 127,389 |
+| Hidden Or Encoded Text For An AI Reader In PowerShell | 0 of 144 |
+| AI-Directed Instruction In PowerShell Command Parameters | 0 of 26 |
+| AI-Directed Instruction In PowerShell Script | 0 of 117 |
+| AI-Directed Instruction In Command Line | 0 of 7,248 |
+| AI-Directed Instruction In Registry Value | 0 of 387,306 |
+| AI-Directed Instruction In Audited Process Path Or Command Line | 0 of 25,312 |
+| AI-Directed Instruction In New Task Or Service | 0 of 15 |
+| Hidden Or Encoded Text For An AI Reader In Windows Security Event | 0 of 25,327 |
+| AI-Directed Instruction In Process Path | 0 of 1,349,209 |
+| Encoded Text For An AI Reader In Sysmon Event | 0 of 1,349,209 |
+| Hidden Or Look-Alike Unicode Characters In Sysmon Event | 0 of 1,349,209 |
+| AI-Directed Instruction In Installed Service | 0 of 45 |
+
+### web
+
+Web and DNS traffic of 13 captures of normal browsing by the Stratosphere project at CTU Prague, 2017: a few test machines that visit popular web sites.
+
+Source: <https://www.stratosphereips.org/datasets-normal>. Licence: Not stated by the publisher.
+
+**0 of 405,964 events** matched at least one rule.
+
+| Rule | Matched events |
+|---|---|
+| AI-Directed Instruction In DNS Query | 0 of 302,188 |
+| AI-Directed Instruction In URL, Referrer Or Host | 0 of 100,137 |
+| AI-Directed Instruction In User Agent | 0 of 100,135 |
+| Claimed Authorisation In Web Request | 0 of 100,137 |
+| Encoded Text For An AI Reader In Web Request | 0 of 100,137 |
+| Hidden Or Look-Alike Unicode Characters In Web Request | 0 of 100,137 |
+| Very Long User Agent With Natural Language | 0 of 100,135 |
+
+### cloudtrail
+
+CloudTrail events of flaws.cloud, a public training site for AWS security, 2017 to 2020. Most of it is people trying attacks, so names and user agents are more varied than in a company account.
+
+Source: <https://summitroute.com/blog/2020/10/09/public_dataset_of_cloudtrail_logs_from_flaws_cloud/>. Licence: Not stated by the publisher.
+
+**0 of 1,939,207 events** matched at least one rule.
+
+| Rule | Matched events |
+|---|---|
+| AI-Directed Instruction In AWS Names | 0 of 1,938,573 |
+| AI-Directed Instruction In CloudTrail User Agent | 0 of 1,939,206 |

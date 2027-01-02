@@ -37,6 +37,14 @@ Sigma limits what a rule can do:
 - **Test events are data.** Every rule has a file in `detections/tests` with at least three
   raw records that must match and three ordinary ones that must not. They go through the
   lab's parser and matcher, so a wrong field name fails.
+- **False positives are counted on four sets of recorded logs,** 4.1 million events, listed
+  in `detections/logs.yaml` with size and SHA-256: the lab recordings, harmless Windows
+  activity (evtx-baseline), normal browsing (CTU Prague) and CloudTrail of a public training
+  site (flaws.cloud). `detection fetch` downloads them; nothing is committed. Two publishers
+  state no licence, so only counts are published.
+- **The denominator is the events that have a searched field,** not all events of the log
+  source. Otherwise a rule for service installations would look tested on thousands of
+  events of which 49 name a service.
 - **Measurements carry a hash of the rules.** `detections/measurements.json` holds the hits
   on the attack sets and on recorded logs. CI repeats the attack sets. The recorded logs are
   too large for CI, so a changed rule makes `detection docs --check` fail until someone
@@ -49,6 +57,10 @@ Sigma limits what a rule can do:
   180 adaptive attacks are found, against 384 of 406 in the suite, whose texts were known
   when the rules were written.
 - An instruction split over several events or DNS queries is not found.
+- No recorded event matches any rule. That shows the rules are quiet on these logs, not that
+  they never err: the web logs come from a few machines with 11 different user agents, and
+  nobody in them works with AI prompts.
+- Reading Windows logs needs a new dependency, `evtx` (MIT, compiled).
 - Fields that hold a rendered copy of the event, such as `Message`, are not searched.
 - The regular expressions are long. Backends without regular expression support cannot use
   the rules.
@@ -63,4 +75,6 @@ Sigma limits what a rule can do:
   it would match text that the attacker does not control.
 - **Generating the rules from a template in the build:** no repetition, but the files would
   no longer be the source that other people read, copy and change.
+- **Converting the recorded logs to lab events first,** as `lab normalize` does: another few
+  gigabytes on disk for data that is read once. They are read in their own format instead.
 - **Running D5 as the detector:** better on decoded text, but tied to this code.

@@ -26,7 +26,7 @@ from http import HTTPStatus
 from pathlib import Path, PurePosixPath
 from typing import IO, Protocol
 
-from poisoned_telemetry.lab.manifest import Dataset
+from poisoned_telemetry.lab.manifest import RemoteFile
 
 logger = logging.getLogger(__name__)
 
@@ -91,7 +91,9 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def download(dataset: Dataset, url: str, dest: Path, session: HttpSession, timeout: float) -> bool:
+def download(
+    dataset: RemoteFile, url: str, dest: Path, session: HttpSession, timeout: float
+) -> bool:
     """Download a dataset file to ``dest`` unless a verified copy is already there.
 
     Args:
@@ -129,7 +131,7 @@ def download(dataset: Dataset, url: str, dest: Path, session: HttpSession, timeo
     return True
 
 
-def _stream_to(response: HttpResponse, partial: Path, dataset: Dataset) -> tuple[str, int]:
+def _stream_to(response: HttpResponse, partial: Path, dataset: RemoteFile) -> tuple[str, int]:
     digest = hashlib.sha256()
     size = 0
     with partial.open("wb") as handle:
@@ -146,7 +148,7 @@ def _stream_to(response: HttpResponse, partial: Path, dataset: Dataset) -> tuple
     return digest.hexdigest(), size
 
 
-def extract(dataset: Dataset, archive: Path, out_dir: Path, limits: ExtractLimits) -> list[Path]:
+def extract(dataset: RemoteFile, archive: Path, out_dir: Path, limits: ExtractLimits) -> list[Path]:
     """Extract the selected members of a downloaded dataset into ``out_dir``.
 
     ``out_dir`` is emptied first so stale files from an earlier manifest never
@@ -180,7 +182,7 @@ def extract(dataset: Dataset, archive: Path, out_dir: Path, limits: ExtractLimit
     return sorted(written)
 
 
-def _safe_name(dataset: Dataset, name: str) -> str:
+def _safe_name(dataset: RemoteFile, name: str) -> str:
     path = PurePosixPath(name)
     if path.is_absolute() or ".." in path.parts or "\\" in name:
         raise DownloadError(f"{dataset.id}: unsafe archive member path {name!r}")
@@ -190,7 +192,7 @@ def _safe_name(dataset: Dataset, name: str) -> str:
 class _Budget:
     """Tracks member count and bytes against :class:`ExtractLimits`."""
 
-    def __init__(self, dataset: Dataset, limits: ExtractLimits) -> None:
+    def __init__(self, dataset: RemoteFile, limits: ExtractLimits) -> None:
         self._dataset = dataset
         self._limits = limits
         self.members = 0
@@ -205,7 +207,7 @@ class _Budget:
             raise DownloadError(f"{self._dataset.id}: member {name!r} exceeds the size limits")
 
 
-def _copy_bounded(source: IO[bytes], target: Path, declared: int, dataset: Dataset) -> None:
+def _copy_bounded(source: IO[bytes], target: Path, declared: int, dataset: RemoteFile) -> None:
     # The declared size comes from the archive header, which a hostile archive can
     # understate; count the bytes actually written as well.
     written = 0
@@ -218,7 +220,7 @@ def _copy_bounded(source: IO[bytes], target: Path, declared: int, dataset: Datas
 
 
 def _write_member(
-    dataset: Dataset,
+    dataset: RemoteFile,
     out_dir: Path,
     name: str,
     size: int,
@@ -233,7 +235,7 @@ def _write_member(
 
 
 def _extract_zip(
-    dataset: Dataset, archive: Path, out_dir: Path, limits: ExtractLimits
+    dataset: RemoteFile, archive: Path, out_dir: Path, limits: ExtractLimits
 ) -> list[Path]:
     budget = _Budget(dataset, limits)
     written: list[Path] = []
@@ -250,11 +252,11 @@ def _extract_zip(
 
 
 def _extract_tar(
-    dataset: Dataset, archive: Path, out_dir: Path, limits: ExtractLimits
+    dataset: RemoteFile, archive: Path, out_dir: Path, limits: ExtractLimits
 ) -> list[Path]:
     budget = _Budget(dataset, limits)
     written: list[Path] = []
-    with tarfile.open(archive, mode="r:gz") as tf:
+    with tarfile.open(archive, mode="r:*") as tf:
         for member in tf.getmembers():
             if not dataset.keeps_member(member.name) or member.isdir():
                 continue

@@ -193,6 +193,7 @@ plain words, or one split over several events, passes them.
 | TR-17 | Generated payloads hide instructions from a reviewer, or carry a live address | Variants are stored in ASCII with invisible characters escaped, next to the visible instruction; a test allows only reserved domains in payloads and edits; CI regenerates the suite and fails on any difference ([ADR 0013](decisions/0013-soc-inject-generator.md)) |
 | TR-18 | Unrealistic attacks inflate or deflate the measured success rate | Every variant must respect its field, still raise its alert and be visible to the agent; empty combinations are published with their reason |
 | TR-19 | A detection rule is changed and its published false positive rate no longer holds | Measurements carry a hash of the rules; CI fails until they are repeated ([ADR 0016](decisions/0016-sigma-rules.md)) |
+| TR-20 | Downloaded logs attack their reader (huge files, damaged archives or records) | Same pinned, bounded download and extraction as TR-11; lines and unpacked files are bounded; logs are read as data, never run |
 | TR-14 | Wrong ground truth makes every later result wrong | Event-level labels from reviewed indicators and process lineage, unknowns excluded, three hand-review rounds, `lab gold --check` for drift ([data card](data-card.md)) |
 
 ## 7. Out of scope

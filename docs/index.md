@@ -19,7 +19,7 @@ attacker-controlled log fields, and hardens it with measured defenses.
 | M3 | SOC-Inject generator | **Done** ([report](milestones/M3.md), [suite](reference/suite/index.md)) |
 | M4 | Baseline attack evaluation | **Done** ([report](milestones/M4.md), [results](results/D0.md), [five attacks explained](results/D0-traces.md)) |
 | M5 | Defenses and ablations | **Done** ([report](milestones/M5.md), [results](results/summary.md)) |
-| M6 | Sigma detections for injection in telemetry | In progress ([rules](reference/detections/index.md), [measurements](reference/detections/measurements.md)) |
+| M6 | Sigma detections for injection in telemetry | **Done** ([report](milestones/M6.md), [rules](reference/detections/index.md), [measurements](reference/detections/measurements.md)) |
 | M7 | Docs, release, talk | Planned |
 
 ## Where to start

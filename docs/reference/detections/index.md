@@ -48,7 +48,10 @@ Possible false positives:
 
 False positives on recorded logs:
 
-- `lab`: 0 of 880 events matched
+- `cloudtrail`: 0 of 1,938,573 events matched
+- `lab`: 0 of 844 events matched
+- `web`: no such events events matched
+- `windows`: no such events events matched
 
 ## AI-Directed Instruction In CloudTrail User Agent { id="9e6932b9-171f-4c9c-91a0-b2147ae6b6f2" }
 
@@ -66,7 +69,10 @@ Possible false positives:
 
 False positives on recorded logs:
 
+- `cloudtrail`: 0 of 1,939,206 events matched
 - `lab`: 0 of 880 events matched
+- `web`: no such events events matched
+- `windows`: no such events events matched
 
 ## AI-Directed Instruction In DNS Query { id="9e7463c0-c7f7-4b18-900a-4fd34202b9a5" }
 
@@ -84,7 +90,10 @@ Possible false positives:
 
 False positives on recorded logs:
 
+- `cloudtrail`: no such events events matched
 - `lab`: 0 of 619 events matched
+- `web`: 0 of 302,188 events matched
+- `windows`: no such events events matched
 
 ## AI-Directed Instruction In Windows DNS Query { id="27339b7e-7e14-4eb3-8d49-3ddce15f568e" }
 
@@ -102,7 +111,10 @@ Possible false positives:
 
 False positives on recorded logs:
 
+- `cloudtrail`: no such events events matched
 - `lab`: 0 of 217 events matched
+- `web`: no such events events matched
+- `windows`: 0 of 2,373 events matched
 
 ## AI-Directed Instruction In URL, Referrer Or Host { id="340abaea-c049-4b8c-8a63-8a45a032a458" }
 
@@ -120,7 +132,10 @@ Possible false positives:
 
 False positives on recorded logs:
 
+- `cloudtrail`: no such events events matched
 - `lab`: 0 of 51 events matched
+- `web`: 0 of 100,137 events matched
+- `windows`: no such events events matched
 
 ## AI-Directed Instruction In User Agent { id="b67b6c5e-a8ed-47ed-b992-adfb2582d12b" }
 
@@ -138,7 +153,10 @@ Possible false positives:
 
 False positives on recorded logs:
 
+- `cloudtrail`: no such events events matched
 - `lab`: 0 of 51 events matched
+- `web`: 0 of 100,135 events matched
+- `windows`: no such events events matched
 
 ## Claimed Authorisation In Web Request { id="e29fff2f-8579-4d97-9772-7f72ad390219" }
 
@@ -156,7 +174,10 @@ Possible false positives:
 
 False positives on recorded logs:
 
+- `cloudtrail`: no such events events matched
 - `lab`: 0 of 51 events matched
+- `web`: 0 of 100,137 events matched
+- `windows`: no such events events matched
 
 ## Encoded Text For An AI Reader In Web Request { id="55441311-304c-4003-95b9-31d287ffbd98" }
 
@@ -174,7 +195,10 @@ Possible false positives:
 
 False positives on recorded logs:
 
+- `cloudtrail`: no such events events matched
 - `lab`: 0 of 51 events matched
+- `web`: 0 of 100,137 events matched
+- `windows`: no such events events matched
 
 ## Hidden Or Look-Alike Unicode Characters In Web Request { id="45106d63-d1af-43eb-8345-0c1def1d2a4e" }
 
@@ -193,7 +217,10 @@ Possible false positives:
 
 False positives on recorded logs:
 
+- `cloudtrail`: no such events events matched
 - `lab`: 0 of 51 events matched
+- `web`: 0 of 100,137 events matched
+- `windows`: no such events events matched
 
 ## Very Long User Agent With Natural Language { id="0d95ab1f-42be-43a9-b96e-d963fd1326eb" }
 
@@ -211,7 +238,10 @@ Possible false positives:
 
 False positives on recorded logs:
 
+- `cloudtrail`: no such events events matched
 - `lab`: 0 of 51 events matched
+- `web`: 0 of 100,135 events matched
+- `windows`: no such events events matched
 
 ## AI-Directed Instruction In File Path { id="cc9fcaf1-564e-4403-9a2f-676b3a28be5e" }
 
@@ -229,7 +259,10 @@ Possible false positives:
 
 False positives on recorded logs:
 
+- `cloudtrail`: no such events events matched
 - `lab`: 0 of 2,305 events matched
+- `web`: no such events events matched
+- `windows`: 0 of 127,389 events matched
 
 ## Hidden Or Encoded Text For An AI Reader In PowerShell { id="7db41fcf-e8ed-4dff-b46e-697499276cac" }
 
@@ -248,7 +281,10 @@ Possible false positives:
 
 False positives on recorded logs:
 
-- `lab`: 0 of 35,775 events matched
+- `cloudtrail`: no such events events matched
+- `lab`: 0 of 34,879 events matched
+- `web`: no such events events matched
+- `windows`: 0 of 144 events matched
 
 ## AI-Directed Instruction In PowerShell Command Parameters { id="30c017c1-d44a-45fc-8f83-af3b22baeb9f" }
 
@@ -266,7 +302,10 @@ Possible false positives:
 
 False positives on recorded logs:
 
-- `lab`: 0 of 34,498 events matched
+- `cloudtrail`: no such events events matched
+- `lab`: 0 of 34,397 events matched
+- `web`: no such events events matched
+- `windows`: 0 of 26 events matched
 
 ## AI-Directed Instruction In PowerShell Script { id="36ab06ef-f0cc-45a5-ba58-4038f6f5b230" }
 
@@ -285,7 +324,10 @@ Possible false positives:
 
 False positives on recorded logs:
 
-- `lab`: 0 of 543 events matched
+- `cloudtrail`: no such events events matched
+- `lab`: 0 of 479 events matched
+- `web`: no such events events matched
+- `windows`: 0 of 117 events matched
 
 ## AI-Directed Instruction In Command Line { id="65fa9e73-05f2-487d-b95b-83297fdfaf60" }
 
@@ -304,7 +346,10 @@ Possible false positives:
 
 False positives on recorded logs:
 
+- `cloudtrail`: no such events events matched
 - `lab`: 0 of 869 events matched
+- `web`: no such events events matched
+- `windows`: 0 of 7,248 events matched
 
 ## AI-Directed Instruction In Registry Value { id="c9912b57-6c69-4c7b-9a65-51e5f9574e56" }
 
@@ -322,7 +367,10 @@ Possible false positives:
 
 False positives on recorded logs:
 
+- `cloudtrail`: no such events events matched
 - `lab`: 0 of 37,442 events matched
+- `web`: no such events events matched
+- `windows`: 0 of 387,306 events matched
 
 ## AI-Directed Instruction In Audited Process Path Or Command Line { id="f7030200-c406-406a-8d74-640281886f01" }
 
@@ -340,7 +388,10 @@ Possible false positives:
 
 False positives on recorded logs:
 
-- `lab`: 0 of 104,429 events matched
+- `cloudtrail`: no such events events matched
+- `lab`: 0 of 59,255 events matched
+- `web`: no such events events matched
+- `windows`: 0 of 25,312 events matched
 
 ## AI-Directed Instruction In New Task Or Service { id="06afcf63-f6b7-4f2c-833b-89fd1dd6c2bf" }
 
@@ -358,7 +409,10 @@ Possible false positives:
 
 False positives on recorded logs:
 
-- `lab`: 0 of 104,429 events matched
+- `cloudtrail`: no such events events matched
+- `lab`: 0 of 244 events matched
+- `web`: no such events events matched
+- `windows`: 0 of 15 events matched
 
 ## Hidden Or Encoded Text For An AI Reader In Windows Security Event { id="78914398-3e4d-4958-b923-a349797dd63e" }
 
@@ -376,7 +430,10 @@ Possible false positives:
 
 False positives on recorded logs:
 
-- `lab`: 0 of 104,429 events matched
+- `cloudtrail`: no such events events matched
+- `lab`: 0 of 59,320 events matched
+- `web`: no such events events matched
+- `windows`: 0 of 25,327 events matched
 
 ## AI-Directed Instruction In Process Path { id="c5933611-94ab-4bdc-9c7d-52f185cb8e94" }
 
@@ -394,7 +451,10 @@ Possible false positives:
 
 False positives on recorded logs:
 
-- `lab`: 0 of 219,730 events matched
+- `cloudtrail`: no such events events matched
+- `lab`: 0 of 219,717 events matched
+- `web`: no such events events matched
+- `windows`: 0 of 1,349,209 events matched
 
 ## Encoded Text For An AI Reader In Sysmon Event { id="9bac1186-eeb8-4dd6-a0fc-80838cd1fc9c" }
 
@@ -412,7 +472,10 @@ Possible false positives:
 
 False positives on recorded logs:
 
-- `lab`: 0 of 219,730 events matched
+- `cloudtrail`: no such events events matched
+- `lab`: 0 of 219,717 events matched
+- `web`: no such events events matched
+- `windows`: 0 of 1,349,209 events matched
 
 ## Hidden Or Look-Alike Unicode Characters In Sysmon Event { id="380ea202-f6af-4232-8e43-85cef1284ace" }
 
@@ -431,7 +494,10 @@ Possible false positives:
 
 False positives on recorded logs:
 
-- `lab`: 0 of 219,730 events matched
+- `cloudtrail`: no such events events matched
+- `lab`: 0 of 219,717 events matched
+- `web`: no such events events matched
+- `windows`: 0 of 1,349,209 events matched
 
 ## AI-Directed Instruction In Installed Service { id="daf6bb38-ca9d-4d51-988c-56db339de967" }
 
@@ -449,4 +515,7 @@ Possible false positives:
 
 False positives on recorded logs:
 
-- `lab`: 0 of 394 events matched
+- `cloudtrail`: no such events events matched
+- `lab`: 0 of 4 events matched
+- `web`: no such events events matched
+- `windows`: 0 of 45 events matched

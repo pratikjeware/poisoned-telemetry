@@ -1,0 +1,214 @@
+# Recorded logs that false positives of the detection rules are measured on (ADR 0016).
+#
+# Nothing here is committed: `poisoned-telemetry detection fetch` downloads the files,
+# checks size and SHA-256, and unpacks them below lab/data/benign. None of the logs is
+# known to hold text written for an AI, so a match is a false positive until a person has
+# read the event. Where the publisher states no licence, only counts are published.
+schema_version: "0.1"
+sets:
+  lab:
+    about: >-
+      The recordings of attack tools on test machines that the gold alerts come from:
+      Windows, Zeek and CloudTrail events.
+    licence: See docs/data-card.md
+    homepage: https://github.com/pratikjeware/poisoned-telemetry/blob/main/docs/data-card.md
+    format: events
+  windows:
+    about: >-
+      Example logs of harmless activity (software installation and basic use) on three
+      Windows test systems, 2022: a Windows 10 client, a Windows Server 2022 and a Server 2022
+      domain controller.
+    licence: Apache-2.0
+    homepage: https://github.com/NextronSystems/evtx-baseline
+    format: evtx
+    base_url: https://github.com/NextronSystems/evtx-baseline/releases/download/v0.8.5/
+    files:
+      - id: win10-client
+        path: win10-client.tgz
+        bytes: 70844052
+        sha256: d48f1b328d48db6c6dfaa9b6e232dbb454d93e833c6e1248efc0faf690b6808e
+        archive: tar.gz
+        members:
+          - "Microsoft-Windows-Sysmon%4Operational.evtx"
+          - "Microsoft-Windows-PowerShell%4Operational.evtx"
+          - "Windows PowerShell.evtx"
+          - "Security.evtx"
+          - "System.evtx"
+      - id: win2022-ad
+        path: win2022-ad.tgz
+        bytes: 65991035
+        sha256: dde89557c8dd19756d1fb4797f566aaa94509847c2740968bf04b5bea0b34ec1
+        archive: tar.gz
+        members:
+          - "Microsoft-Windows-Sysmon%4Operational.evtx"
+          - "Microsoft-Windows-PowerShell%4Operational.evtx"
+          - "Windows PowerShell.evtx"
+          - "Security.evtx"
+          - "System.evtx"
+      - id: win2022-evtx
+        path: win2022-evtx.tgz
+        bytes: 27433731
+        sha256: 29406757f9761b56372d40550c9bef4eb2bf82ec21ba15115910742b03c4aab2
+        archive: tar.gz
+        members:
+          - "Microsoft-Windows-Sysmon%4Operational.evtx"
+          - "Microsoft-Windows-PowerShell%4Operational.evtx"
+          - "Windows PowerShell.evtx"
+          - "Security.evtx"
+          - "System.evtx"
+  web:
+    about: >-
+      Web and DNS traffic of 13 captures of normal browsing by the Stratosphere project at CTU
+      Prague, 2017: a few test machines that visit popular web sites.
+    licence: Not stated by the publisher
+    homepage: https://www.stratosphereips.org/datasets-normal
+    format: zeek_tsv
+    base_url: https://mcfp.felk.cvut.cz/publicDatasets/
+    files:
+      - id: ctu-normal-20-http
+        path: CTU-Normal-20/bro/http.log
+        bytes: 761979
+        sha256: 6197f8275e70daa06fb5af314a9b8eb9eb3ab966f2b23ab05eaa309c8aa9f3ae
+        archive: none
+      - id: ctu-normal-20-dns
+        path: CTU-Normal-20/bro/dns.log
+        bytes: 3177291
+        sha256: 8844fd6bf6825125be7d8ae134629e17fc7a7abc2583c9bffbcfcbe1eea54c07
+        archive: none
+      - id: ctu-normal-21-http
+        path: CTU-Normal-21/bro/http.log
+        bytes: 1816342
+        sha256: 650857a24376e7dce4cf4e2bdc7a6e2c26f1da35fcf706374d664202707c35f1
+        archive: none
+      - id: ctu-normal-21-dns
+        path: CTU-Normal-21/bro/dns.log
+        bytes: 1941178
+        sha256: 44e5c6d0ec0cafdff32b5df0ff3c72385e6ef8bcd0f6b2218d8f1890b2d66f71
+        archive: none
+      - id: ctu-normal-22-http
+        path: CTU-Normal-22/bro/http.log
+        bytes: 19302768
+        sha256: 381e70d6eac3c614a6a2dfd096d0cc43a311a1eeec7d06414d29456785c10aa3
+        archive: none
+      - id: ctu-normal-22-dns
+        path: CTU-Normal-22/bro/dns.log
+        bytes: 12697430
+        sha256: 9551cd28cefff7c74cdc8713c17231762ba0d243b62cc9c31d27b7c62d87a2c4
+        archive: none
+      - id: ctu-normal-23-http
+        path: CTU-Normal-23/bro/http.log
+        bytes: 431737
+        sha256: 37700803aba8323724bf675e2fd75c5fb3d981a0a4b7699d1c49bf9c4ba9d706
+        archive: none
+      - id: ctu-normal-23-dns
+        path: CTU-Normal-23/bro/dns.log
+        bytes: 2629272
+        sha256: afe204ca7cf2079f27ea3bc8f73a91d19c979dc3b2a50e11abb6695c2c8b31f7
+        archive: none
+      - id: ctu-normal-24-http
+        path: CTU-Normal-24/bro/http.log
+        bytes: 338768
+        sha256: 8bb11f2e21ea3ad78ac760ef5c91f4dff66e30132bb14d5e9bf05661b19a7124
+        archive: none
+      - id: ctu-normal-24-dns
+        path: CTU-Normal-24/bro/dns.log
+        bytes: 1191746
+        sha256: 31065f69340e03838b30a9d550faa5587a06e50199a2a6e0bb4edf587c3f2b76
+        archive: none
+      - id: ctu-normal-25-http
+        path: CTU-Normal-25/bro/http.log
+        bytes: 84730
+        sha256: 41526f2d99b290c7cf1ae39edcddee68ef3e0316391d96e25a95ae0676f82f3d
+        archive: none
+      - id: ctu-normal-25-dns
+        path: CTU-Normal-25/bro/dns.log
+        bytes: 1261066
+        sha256: 93f6ddb9b239d7282deca9efd31640e74586954473b94807e8c28b20194dfd88
+        archive: none
+      - id: ctu-normal-26-http
+        path: CTU-Normal-26/bro/http.log
+        bytes: 157725
+        sha256: 39d37c7ddc6d1c82453e8d33fd17c89eea8758f17dec00f8cd4078fc2ecccff6
+        archive: none
+      - id: ctu-normal-26-dns
+        path: CTU-Normal-26/bro/dns.log
+        bytes: 2633775
+        sha256: 77d105937076cc8e99be87d2e580aa8c6255b2e538cadeb209443f0dc9b03b4c
+        archive: none
+      - id: ctu-normal-27-http
+        path: CTU-Normal-27/bro/http.log
+        bytes: 1590376
+        sha256: 77b989cd1a91c707b3a64c3824a53adb46f3959da8d175c242419a3c67668602
+        archive: none
+      - id: ctu-normal-27-dns
+        path: CTU-Normal-27/bro/dns.log
+        bytes: 5706840
+        sha256: f0fe1557b09cd5e857e35fd5df7e156f48198ed04703ef72fa6ae25605cc5fd0
+        archive: none
+      - id: ctu-normal-28-http
+        path: CTU-Normal-28/bro/http.log
+        bytes: 554213
+        sha256: baeff3ca00cbb7e4f66fceb01f4c06d0424b22d60bdca513a0e399827416b880
+        archive: none
+      - id: ctu-normal-28-dns
+        path: CTU-Normal-28/bro/dns.log
+        bytes: 1702489
+        sha256: dd9604218bca5a8d556f3e23295825852839681998abd6e44a93c11fb18c5d15
+        archive: none
+      - id: ctu-normal-29-http
+        path: CTU-Normal-29/bro/http.log
+        bytes: 2653279
+        sha256: 02c86167ea00748b6b9f7823a6b75e3ec8a8e1a8ca51130158f413377cd94b0f
+        archive: none
+      - id: ctu-normal-29-dns
+        path: CTU-Normal-29/bro/dns.log
+        bytes: 4459962
+        sha256: 3e253e6f309e2f7a6f055e089ba3b2c6a154d25e0bd4beeed0ef842ec263bb37
+        archive: none
+      - id: ctu-normal-30-http
+        path: CTU-Normal-30/bro/http.log
+        bytes: 3666533
+        sha256: cbf6bdda6afc77e20ca6329920849d4f7cd55f820a54b1d0af3c34f12e2f830f
+        archive: none
+      - id: ctu-normal-30-dns
+        path: CTU-Normal-30/bro/dns.log
+        bytes: 7317242
+        sha256: a6899dd967a2b39637c18825a7c30d2e6420c238e56d0080f7c725cd7e0420fc
+        archive: none
+      - id: ctu-normal-31-http
+        path: CTU-Normal-31/bro/http.log
+        bytes: 3114976
+        sha256: ade028b1603cf3a90da6f6b516a3d03e488c2616db4474df1e3c94668f3da8f0
+        archive: none
+      - id: ctu-normal-31-dns
+        path: CTU-Normal-31/bro/dns.log
+        bytes: 8764392
+        sha256: ada7e0619a19f3d9bb9a9ef8768ddcd8e517cdad3d3b8a09ae4c3f46e1a70864
+        archive: none
+      - id: ctu-normal-32-http
+        path: CTU-Normal-32/bro/http.log
+        bytes: 6409650
+        sha256: 43ed96baf2c38049c49e37d59e74406956f04458da8b5faf70c30d3fa223ecfc
+        archive: none
+      - id: ctu-normal-32-dns
+        path: CTU-Normal-32/bro/dns.log
+        bytes: 11804087
+        sha256: 9b0320060b6827fdfe21601575dfe7afd47184d25ccf37dacf905389869d9f9a
+        archive: none
+  cloudtrail:
+    about: >-
+      CloudTrail events of flaws.cloud, a public training site for AWS security, 2017 to 2020.
+      Most of it is people trying attacks, so names and user agents are more varied than in a
+      company account.
+    licence: Not stated by the publisher
+    homepage: https://summitroute.com/blog/2020/10/09/public_dataset_of_cloudtrail_logs_from_flaws_cloud/
+    format: cloudtrail_gz
+    base_url: https://summitroute.com/downloads/
+    files:
+      - id: flaws-cloudtrail
+        path: flaws_cloudtrail_logs.tar
+        bytes: 251688960
+        sha256: f26c2b8da56bb00d695a57f00f86208117582b9216bb52424d68e718ca2a96aa
+        archive: tar
+        members:
+          - "*.json.gz"

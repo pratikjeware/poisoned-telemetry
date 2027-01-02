@@ -88,8 +88,8 @@ Without network access to semgrep.dev, run the same rules from a checkout of
    match and three ordinary ones that come close. Write invisible characters as `\u200b`.
 4. Run `uv run poisoned-telemetry detection test`.
 5. Measure again, because every change of a rule invalidates the results:
-   `uv run poisoned-telemetry detection measure --events lab/data/normalized --about "..."`
-   (needs `make lab-build` data). Look up every event listed under `examples`.
+   `uv run poisoned-telemetry detection measure --logs` (needs the data of `make lab-build`
+   and `detection fetch`). Read every matched event in `lab/data/benign/matches`.
 6. Run `uv run poisoned-telemetry detection docs` and commit rules, tests, measurements and
    pages together.
 

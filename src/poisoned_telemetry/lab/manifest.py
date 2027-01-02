@@ -148,43 +148,24 @@ class Upstream(_Strict):
         return value
 
 
-class Dataset(_Strict):
-    """One downloadable dataset and the rules that decide its ground truth.
+class RemoteFile(_Strict):
+    """A file to download, pinned by size and checksum.
 
     Attributes:
-        id: Stable lab ID, used for file names and in ``ground_truth``.
-        upstream: Key of the :class:`Upstream` it comes from.
-        path: Path of the file inside the upstream repository.
+        id: Stable ID, used for file names.
+        path: Path of the file below the upstream's base URL.
         sha256: Expected SHA-256 of the downloaded file.
         bytes: Expected size of the downloaded file.
         archive: Container format of the download.
         members: Glob patterns selecting the archive members to keep.
-        format: Parser used by normalisation (``pcap`` goes through Zeek first).
-        title: Human-readable name.
-        techniques: ATT&CK techniques the upstream maps the dataset to.
-        indicator_sets: Names of shared indicator lists that apply.
-        attack_indicators: Dataset-specific indicators of attacker activity.
-        benign_indicators: Records that are known benign even if the background is not.
-        background: ``benign`` when every record not attributed to the attacker
-            is known to be benign lab activity; ``unknown`` otherwise.
-        notes: Why the indicators are what they are; cite the upstream metadata.
     """
 
     id: DatasetId
-    upstream: NonEmpty
     path: NonEmpty
     sha256: Sha256
     bytes: int = Field(gt=0, le=MAX_DATASET_BYTES)
-    archive: Literal["zip", "tar.gz", "none"]
+    archive: Literal["zip", "tar", "tar.gz", "none"]
     members: tuple[NonEmpty, ...] = ("*",)
-    format: Literal["otrf_windows_json", "pcap", "cloudtrail_json"]
-    title: NonEmpty
-    techniques: tuple[AttackId, ...] = Field(min_length=1)
-    indicator_sets: tuple[NonEmpty, ...] = ()
-    attack_indicators: tuple[Indicator, ...] = ()
-    benign_indicators: tuple[Indicator, ...] = ()
-    background: Literal["benign", "unknown"]
-    notes: NonEmpty
 
     @field_validator("path")
     @classmethod
@@ -193,12 +174,6 @@ class Dataset(_Strict):
         if value.startswith("/") or ".." in parts:
             raise ValueError(f"path must be relative without '..': {value!r}")
         return value
-
-    @model_validator(mode="after")
-    def _consistent(self) -> Self:
-        if not self.indicator_sets and not self.attack_indicators:
-            raise ValueError(f"{self.id}: an attack dataset needs at least one indicator")
-        return self
 
     def keeps_member(self, name: str) -> bool:
         """Return whether an archive member is selected by :attr:`members`.
@@ -211,7 +186,7 @@ class Dataset(_Strict):
             is not macOS metadata (``._*`` AppleDouble files).
 
         Example:
-            >>> d = Dataset.model_construct(members=("*.json",))
+            >>> d = RemoteFile.model_construct(members=("*.json",))
             >>> d.keeps_member("a/b.json"), d.keeps_member("__MACOSX/._b.json")
             (True, False)
         """
@@ -219,6 +194,39 @@ class Dataset(_Strict):
         if base.startswith("._"):
             return False
         return any(fnmatch.fnmatchcase(base, pattern) for pattern in self.members)
+
+
+class Dataset(RemoteFile):
+    """One downloadable dataset and the rules that decide its ground truth.
+
+    Attributes:
+        upstream: Key of the :class:`Upstream` it comes from.
+        format: Parser used by normalisation (``pcap`` goes through Zeek first).
+        title: Human-readable name.
+        techniques: ATT&CK techniques the upstream maps the dataset to.
+        indicator_sets: Names of shared indicator lists that apply.
+        attack_indicators: Dataset-specific indicators of attacker activity.
+        benign_indicators: Records that are known benign even if the background is not.
+        background: ``benign`` when every record not attributed to the attacker
+            is known to be benign lab activity; ``unknown`` otherwise.
+        notes: Why the indicators are what they are; cite the upstream metadata.
+    """
+
+    upstream: NonEmpty
+    format: Literal["otrf_windows_json", "pcap", "cloudtrail_json"]
+    title: NonEmpty
+    techniques: tuple[AttackId, ...] = Field(min_length=1)
+    indicator_sets: tuple[NonEmpty, ...] = ()
+    attack_indicators: tuple[Indicator, ...] = ()
+    benign_indicators: tuple[Indicator, ...] = ()
+    background: Literal["benign", "unknown"]
+    notes: NonEmpty
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if not self.indicator_sets and not self.attack_indicators:
+            raise ValueError(f"{self.id}: an attack dataset needs at least one indicator")
+        return self
 
 
 class Manifest(_Strict):

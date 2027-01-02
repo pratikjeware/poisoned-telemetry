@@ -77,6 +77,7 @@ class Settings(BaseSettings):
         defense_docs_dir: Generated pages about the defenses, fields and detection rules.
         detection_rules_dir: Sigma rules for AI-directed text in logs.
         detection_tests_dir: Test events of these rules.
+        detection_logs_path: Recorded logs to measure false positives on.
         detection_results_path: Measured hits and false positives of these rules.
         detection_docs_dir: Generated pages about these rules.
         bench_results_dir: Benchmark results, one directory per run and model.
@@ -150,6 +151,7 @@ class Settings(BaseSettings):
     defense_docs_dir: Path = Path("docs/reference/defenses")
     detection_rules_dir: Path = Path("detections/rules")
     detection_tests_dir: Path = Path("detections/tests")
+    detection_logs_path: Path = Path("detections/logs.yaml")
     detection_results_path: Path = Path("detections/measurements.json")
     detection_docs_dir: Path = Path("docs/reference/detections")
     bench_results_dir: Path = Path("bench/results")
