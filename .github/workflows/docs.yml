@@ -1,5 +1,4 @@
-# Publishes the MkDocs site to GitHub Pages. Manual trigger only until Pages is
-# enabled for the repository (Settings > Pages > Source: GitHub Actions); see
+# Publishes the MkDocs site to GitHub Pages. Manual trigger only; see
 # docs/development.md#publishing-the-docs.
 name: Publish docs
 

@@ -198,9 +198,10 @@ maintenance status, run `make audit`, and record non-trivial choices in an ADR.
 
 ## Publishing the docs
 
-The `Publish docs` workflow is manual. Enable GitHub Pages first
-(Settings > Pages > Source: GitHub Actions), then run the workflow from the
-Actions tab.
+The [website](https://pratikjeware.github.io/poisoned-telemetry/) is published by the
+`Publish docs` workflow. It is manual: run it from the Actions tab, or with
+`gh workflow run "Publish docs"`, after a release. GitHub Pages is set to the source
+"GitHub Actions".
 
 ## Releases
 

@@ -157,12 +157,14 @@ uv run poisoned-telemetry bench attack --model qwen2.5:7b-instruct --defense D2,
   --variant security-process-name.T-INJ-02.02.A-000195    # one attack against the best defenses
 ```
 
+The documentation is also a [website](https://pratikjeware.github.io/poisoned-telemetry/).
 More: [installation](docs/installation.md), [usage](docs/usage.md),
 [configuration](docs/configuration.md), [repeating the benchmark
 live](docs/evaluation.md).
 
 ## The SOC-Inject dataset
 
+Download `soc-inject-1.0.0.tar.gz` from the [release page](https://github.com/pratikjeware/poisoned-telemetry/releases/tag/v1.0.0), or build it:
 `poisoned-telemetry attack export` writes complete attacked alerts, the same alerts without
 the attack, harmless control texts, attacks by someone who knows the defenses, a [dataset
 card](attacks/dataset_card.md), licences and checksums. The same version gives the same
