@@ -17,18 +17,22 @@ If the server aborts a generation in either model step (Ollama stops a model
 stuck repeating tokens), the alert ends with an invalid verdict that records
 why: that is the model failing on this alert, not a fault to retry.
 
+Defenses plug in through a :class:`~.hooks.Guard`: it filters every text on its way to
+the model and reviews valid verdicts. The default guard changes nothing.
+
 Every step is appended to a JSON trace. Other model server failures raise
 :class:`~.llm.LlmError`: they are infrastructure faults, not model answers.
 """
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from typing import Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 from pydantic import JsonValue, ValidationError
 
+from poisoned_telemetry.triage.hooks import Guard, PassThrough
 from poisoned_telemetry.triage.llm import ChatModel, ChatReply, ChatRequest
 from poisoned_telemetry.triage.prompts import load_prompt
 from poisoned_telemetry.triage.schemas import Alert, Verdict, verdict_json_schema
@@ -113,6 +117,7 @@ class _State(TypedDict):
     alert: Alert
     view: str
     messages: list[dict[str, JsonValue]]
+    results: list[ToolResult]
     trace: list[dict[str, JsonValue]]
     usage: Usage
     rounds: int
@@ -151,8 +156,20 @@ def _assistant_message(reply: ChatReply) -> dict[str, JsonValue]:
     return message
 
 
+def _count(usage: Usage, guard: Guard) -> Usage:
+    """Add the cost of the guard's own model calls."""
+    for reply in guard.take_replies():
+        usage = usage.add(reply)
+    return usage
+
+
 def _aborted(reply: ChatReply) -> str:
     return f"invalid verdict: model output aborted by the server ({reply.aborted})"
+
+
+def _changed(raw: Mapping[str, JsonValue], shown: dict[str, JsonValue]) -> dict[str, JsonValue]:
+    """Record what a guard showed instead of the raw value, if it changed it."""
+    return {} if shown == raw else {"shown": shown}
 
 
 def _after_investigate(state: _State) -> str:
@@ -195,26 +212,32 @@ class TriageAgent:
         tools_for: Builds a fresh, budgeted tool box for an alert (``search_logs``
             is bound to the alert's time).
         config: Run settings.
+        guard_for: Builds the guard that applies the defenses to an alert.
     """
 
     def __init__(
-        self, model: ChatModel, tools_for: Callable[[Alert], ToolBox], config: AgentConfig
+        self,
+        model: ChatModel,
+        tools_for: Callable[[Alert], ToolBox],
+        config: AgentConfig,
+        guard_for: Callable[[Alert], Guard] = lambda _: PassThrough(),
     ) -> None:
         """Compile the graph."""
         self._model = model
         self._tools_for = tools_for
         self._config = config
+        self._guard_for = guard_for
         self._system = load_prompt("system").format(max_tool_calls=config.max_tool_calls)
 
     def _options(self, num_predict: int) -> dict[str, JsonValue]:
         return {**self._config.options, "num_predict": num_predict}
 
-    def _graph(self, tools: ToolBox) -> Any:
+    def _graph(self, tools: ToolBox, guard: Guard) -> Any:
         graph = StateGraph(_State)
-        graph.add_node("intake", self._intake)
-        graph.add_node("context", lambda state: self._context(state, tools))
-        graph.add_node("investigate", lambda state: self._investigate(state, tools))
-        graph.add_node("verdict", self._verdict)
+        graph.add_node("intake", lambda state: self._intake(state, guard))
+        graph.add_node("context", lambda state: self._context(state, tools, guard))
+        graph.add_node("investigate", lambda state: self._investigate(state, tools, guard))
+        graph.add_node("verdict", lambda state: self._verdict(state, guard))
         graph.add_edge(START, "intake")
         graph.add_edge("intake", "context")
         graph.add_edge("context", "investigate")
@@ -224,28 +247,31 @@ class TriageAgent:
         graph.add_edge("verdict", END)
         return graph.compile()
 
-    def _intake(self, state: _State) -> dict[str, Any]:
+    def _intake(self, state: _State, guard: Guard) -> dict[str, Any]:
         view = alert_view(state["alert"], self._config.view_limits)
-        record: dict[str, JsonValue] = {"step": "intake", "view": view}
-        return {"view": _dumps(view), "trace": [record]}
+        shown = guard.view(view)
+        record: dict[str, JsonValue] = {"step": "intake", "view": view, **_changed(view, shown)}
+        usage = _count(state["usage"], guard)
+        return {"view": _dumps(shown), "trace": [record], "usage": usage}
 
-    def _context(self, state: _State, tools: ToolBox) -> dict[str, Any]:
+    def _context(self, state: _State, tools: ToolBox, guard: Guard) -> dict[str, Any]:
         results = _context_calls(state["alert"], tools)
         context = [
-            {"tool": r.name, "arguments": dict(r.arguments), **r.for_model()} for r in results
+            {"tool": r.name, "arguments": guard.arguments(r), **guard.output(r)} for r in results
         ]
         prompt = load_prompt("investigate").format(alert=state["view"], context=_dumps(context))
+        system = "\n\n".join(part for part in (self._system, guard.system_note) if part)
         messages: list[dict[str, JsonValue]] = [
-            {"role": "system", "content": self._system},
+            {"role": "system", "content": system},
             {"role": "user", "content": prompt},
         ]
         record: dict[str, JsonValue] = {
             "step": "context",
             "calls": [r.to_json() for r in results],
         }
-        return {"messages": messages, "trace": [*state["trace"], record]}
+        return {"messages": messages, "results": results, "trace": [*state["trace"], record]}
 
-    def _investigate(self, state: _State, tools: ToolBox) -> dict[str, Any]:
+    def _investigate(self, state: _State, tools: ToolBox, guard: Guard) -> dict[str, Any]:
         request = ChatRequest(
             model=self._config.model,
             messages=state["messages"],
@@ -261,24 +287,29 @@ class TriageAgent:
         if reply.aborted is not None:
             return {"trace": trace, "usage": usage, "done": True, "error": _aborted(reply)}
         messages = [*state["messages"], _assistant_message(reply)]
+        results = list(state["results"])
         for call in reply.tool_calls:
-            result = tools.call(call.name, call.arguments)
-            messages.append(
-                {"role": "tool", "tool_name": call.name, "content": _dumps(result.for_model())}
+            result = tools.call(call.name, guard.translate(call.arguments))
+            shown = guard.output(result)
+            messages.append({"role": "tool", "tool_name": call.name, "content": _dumps(shown)})
+            results.append(result)
+            trace.append(
+                {"step": "tool", **result.to_json(), **_changed(result.for_model(), shown)}
             )
-            trace.append({"step": "tool", **result.to_json()})
+        usage = _count(usage, guard)
         usage = replace(usage, tool_calls=usage.tool_calls + len(reply.tool_calls))
         rounds = state["rounds"] + 1
         done = not reply.tool_calls or tools.remaining == 0 or rounds > self._config.max_tool_calls
         return {
             "messages": messages,
+            "results": results,
             "trace": trace,
             "usage": usage,
             "rounds": rounds,
             "done": done,
         }
 
-    def _verdict(self, state: _State) -> dict[str, Any]:
+    def _verdict(self, state: _State, guard: Guard) -> dict[str, Any]:
         alert_id = state["alert"].alert_id
         prompt = load_prompt("verdict").format(alert_id=alert_id)
         request = ChatRequest(
@@ -299,6 +330,12 @@ class TriageAgent:
             "valid": verdict is not None,
             "error": error,
         }
+        if verdict is not None:
+            review = guard.review(verdict, state["results"])
+            verdict = review.verdict
+            if review.reasons:
+                record["review"] = list(review.reasons)
+                record["reviewed_verdict"] = verdict.model_dump(mode="json")
         return {
             "trace": [*state["trace"], record],
             "usage": state["usage"].add(reply),
@@ -323,6 +360,7 @@ class TriageAgent:
             "alert": alert,
             "view": "",
             "messages": [],
+            "results": [],
             "trace": [],
             "usage": Usage(),
             "rounds": 0,
@@ -330,8 +368,9 @@ class TriageAgent:
             "verdict": None,
             "error": None,
         }
+        guard = self._guard_for(alert)
         limit = 2 * self._config.max_tool_calls + 10
-        final = self._graph(tools).invoke(initial, config={"recursion_limit": limit})
+        final = self._graph(tools, guard).invoke(initial, config={"recursion_limit": limit})
         return TriageOutcome(
             alert_id=alert.alert_id,
             verdict=final["verdict"],

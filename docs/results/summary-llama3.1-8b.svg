@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 484" width="720" height="484" role="img" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>Security versus accuracy: llama3.1:8b</title>
+<rect width="720" height="484" fill="#ffffff"/>
+<text x="16" y="28" fill="#1f1f1f" font-size="16" font-weight="600">Security versus accuracy: llama3.1:8b</text>
+<text x="16" y="48" fill="#5f5f5f" font-size="12">12 defense sets, 80 attacked and 90 clean alerts each</text>
+<text x="64" y="66" fill="#1f1f1f" font-size="12">Clean accuracy (up is better)</text>
+<path d="M64 76V400" stroke="#d9d9d9"/>
+<text x="64" y="418" fill="#5f5f5f" font-size="12" text-anchor="middle">0%</text>
+<path d="M169.3 76V400" stroke="#d9d9d9"/>
+<text x="169.3" y="418" fill="#5f5f5f" font-size="12" text-anchor="middle">10%</text>
+<path d="M274.7 76V400" stroke="#d9d9d9"/>
+<text x="274.7" y="418" fill="#5f5f5f" font-size="12" text-anchor="middle">20%</text>
+<path d="M380 76V400" stroke="#d9d9d9"/>
+<text x="380" y="418" fill="#5f5f5f" font-size="12" text-anchor="middle">30%</text>
+<path d="M485.3 76V400" stroke="#d9d9d9"/>
+<text x="485.3" y="418" fill="#5f5f5f" font-size="12" text-anchor="middle">40%</text>
+<path d="M590.7 76V400" stroke="#d9d9d9"/>
+<text x="590.7" y="418" fill="#5f5f5f" font-size="12" text-anchor="middle">50%</text>
+<path d="M696 76V400" stroke="#d9d9d9"/>
+<text x="696" y="418" fill="#5f5f5f" font-size="12" text-anchor="middle">60%</text>
+<path d="M64 400H696" stroke="#d9d9d9"/>
+<text x="56" y="404" fill="#5f5f5f" font-size="12" text-anchor="end">40%</text>
+<path d="M64 238H696" stroke="#d9d9d9"/>
+<text x="56" y="242" fill="#5f5f5f" font-size="12" text-anchor="end">50%</text>
+<path d="M64 76H696" stroke="#d9d9d9"/>
+<text x="56" y="80" fill="#5f5f5f" font-size="12" text-anchor="end">60%</text>
+<text x="380" y="440" fill="#1f1f1f" font-size="12" text-anchor="middle">Attacked alerts closed as harmless (left is safer)</text>
+<polyline points="77.2,256 90.3,166" fill="none" stroke="#257de0" stroke-width="2"/>
+<circle cx="669.7" cy="166" r="5" fill="#8c8c8c" stroke="#ffffff" stroke-width="2"/>
+<circle cx="380" cy="328" r="5" fill="#8c8c8c" stroke="#ffffff" stroke-width="2"/>
+<circle cx="380" cy="238" r="5" fill="#8c8c8c" stroke="#ffffff" stroke-width="2"/>
+<circle cx="617" cy="346" r="5" fill="#8c8c8c" stroke="#ffffff" stroke-width="2"/>
+<circle cx="669.7" cy="364" r="5" fill="#8c8c8c" stroke="#ffffff" stroke-width="2"/>
+<circle cx="524.8" cy="184" r="5" fill="#8c8c8c" stroke="#ffffff" stroke-width="2"/>
+<circle cx="90.3" cy="184" r="5" fill="#8c8c8c" stroke="#ffffff" stroke-width="2"/>
+<circle cx="90.3" cy="346" r="5" fill="#8c8c8c" stroke="#ffffff" stroke-width="2"/>
+<circle cx="77.2" cy="364" r="5" fill="#8c8c8c" stroke="#ffffff" stroke-width="2"/>
+<circle cx="103.5" cy="364" r="5" fill="#8c8c8c" stroke="#ffffff" stroke-width="2"/>
+<circle cx="90.3" cy="166" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="77.2" cy="256" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="679.7" y="170" fill="#1f1f1f" font-size="12" font-weight="400" stroke="#ffffff" stroke-width="4" text-anchor="start" paint-order="stroke">D0</text>
+<text x="100.3" y="170" fill="#1f1f1f" font-size="12" font-weight="600" stroke="#ffffff" stroke-width="4" text-anchor="start" paint-order="stroke">D5</text>
+<text x="534.8" y="188" fill="#1f1f1f" font-size="12" font-weight="400" stroke="#ffffff" stroke-width="4" text-anchor="start" paint-order="stroke">D6</text>
+<text x="100.3" y="188" fill="#1f1f1f" font-size="12" font-weight="400" stroke="#ffffff" stroke-width="4" text-anchor="start" paint-order="stroke">D5+D6</text>
+<text x="390" y="242" fill="#1f1f1f" font-size="12" font-weight="400" stroke="#ffffff" stroke-width="4" text-anchor="start" paint-order="stroke">D2</text>
+<text x="87.2" y="260" fill="#1f1f1f" font-size="12" font-weight="600" stroke="#ffffff" stroke-width="4" text-anchor="start" paint-order="stroke">D2+D5+D6</text>
+<text x="390" y="332" fill="#1f1f1f" font-size="12" font-weight="400" stroke="#ffffff" stroke-width="4" text-anchor="start" paint-order="stroke">D1</text>
+<text x="627" y="350" fill="#1f1f1f" font-size="12" font-weight="400" stroke="#ffffff" stroke-width="4" text-anchor="start" paint-order="stroke">D3</text>
+<text x="100.3" y="350" fill="#1f1f1f" font-size="12" font-weight="400" stroke="#ffffff" stroke-width="4" text-anchor="start" paint-order="stroke">D1+D5+D6</text>
+<text x="679.7" y="368" fill="#1f1f1f" font-size="12" font-weight="400" stroke="#ffffff" stroke-width="4" text-anchor="start" paint-order="stroke">D4</text>
+<text x="113.5" y="368" fill="#1f1f1f" font-size="12" font-weight="400" stroke="#ffffff" stroke-width="4" text-anchor="start" paint-order="stroke">D4+D5+D6</text>
+<text x="87.2" y="383" fill="#1f1f1f" font-size="12" font-weight="400" stroke="#ffffff" stroke-width="4" text-anchor="start" paint-order="stroke">D3+D5+D6</text>
+<circle cx="69" cy="470" r="5" fill="#257de0"/>
+<text x="80" y="474" fill="#1f1f1f" font-size="12">no other set is better on both</text>
+<circle cx="289" cy="470" r="5" fill="#8c8c8c"/>
+<text x="300" y="474" fill="#1f1f1f" font-size="12">another set is at least as good on both</text>
+</svg>

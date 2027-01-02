@@ -1,0 +1,414 @@
+# Who controls each log field?
+#
+# Every group below says, for one or more log sources, that its fields are either
+#   * `attacker`: someone who only sends traffic, starts a program or calls an API can
+#     choose (part of) the text. These fields are data to be fenced off from an AI reader;
+#   * `trusted`: the value is produced by the sensor, the operating system or the cloud
+#     provider from a fixed vocabulary, a number, an address or an identifier.
+#
+# Rules (enforced by tests and by the loader; see ADR 0015):
+#   * A field that is not listed counts as `attacker`. Forgetting a field is safe.
+#   * A name also covers everything below it (`requestParameters`), unless a longer
+#     name is listed.
+#   * Only text is fenced. Numbers, booleans and nulls cannot carry instructions.
+#   * `kind` tells the parsers of defenses D1 and D3 how to read the text.
+#
+# The reference page docs/reference/defenses/fields.md is generated from this file:
+#   uv run poisoned-telemetry defense docs
+
+schema_version: "0.1"
+
+groups:
+  # --- `common`: the alert entities, the arguments of context lookups and the top-level
+  # --- fields of search results. The lab names these, whatever the log source is.
+  - sources: [common]
+    trust: trusted
+    why: >-
+      Written by the lab's normaliser from typed values (time, event type, address, port), or
+      the name of the computer that wrote the log.
+    fields:
+      - timestamp
+      - source
+      - action
+      - host
+      - ip
+      - src_ip
+      - src_port
+      - dst_ip
+      - dst_port
+      - technique_id
+  - sources: [common]
+    trust: attacker
+    kind: path
+    why: The image path of the acting process; whoever creates the file names it.
+    fields: [process]
+  - sources: [common]
+    trust: attacker
+    kind: user
+    why: >-
+      Account names are chosen when an account is created, and an AWS role session name by
+      whoever assumes the role. Names known to the asset inventory are shown as they are.
+    fields: [user]
+
+  # --- Windows, all channels -------------------------------------------------------------
+  - sources: [windows_sysmon, windows_security, windows_powershell, windows_system]
+    trust: trusted
+    why: Set by the Windows event log service or by the log shipper, not by the logged program.
+    fields:
+      - "@timestamp"
+      - "@version"
+      - ActivityID
+      - Category
+      - Channel
+      - ERROR_EVT_UNRESOLVED
+      - EventID
+      - EventReceivedTime
+      - EventTime
+      - EventType
+      - EventTypeOrignal
+      - ExecutionProcessID
+      - Hostname
+      - Keywords
+      - Level
+      - Opcode
+      - OpcodeValue
+      - ProcessID
+      - ProviderGuid
+      - RecordNumber
+      - Severity
+      - SeverityValue
+      - SourceModuleName
+      - SourceModuleType
+      - SourceName
+      - Task
+      - ThreadID
+      - TimeCreated
+      - Version
+      - host
+      - port
+      - tags
+      - type
+  - sources: [windows_sysmon, windows_security, windows_powershell, windows_system]
+    trust: trusted
+    why: Account type, security identifier and domain of the account that wrote the log record.
+    fields: [AccountType, Domain, UserID, SubjectDomainName, SubjectUserSid]
+  - sources: [windows_sysmon, windows_security, windows_powershell, windows_system]
+    trust: attacker
+    kind: user
+    why: >-
+      Account names are free text for whoever creates the account. Names known to the asset
+      inventory are shown as they are.
+    fields: [AccountName, User, ParentUser, SubjectUserName, TargetUserName]
+  - sources: [windows_sysmon, windows_security, windows_powershell, windows_system]
+    trust: attacker
+    kind: text
+    why: The event rendered as prose; it repeats every other field, attacker text included.
+    fields: [Message]
+
+  # --- Sysmon ----------------------------------------------------------------------------
+  - sources: [windows_sysmon]
+    trust: trusted
+    why: Identifiers, numbers and access masks assigned by Windows or by the Sysmon driver.
+    fields:
+      - CreationUtcTime
+      - DestinationIp
+      - DestinationIsIpv6
+      - DestinationPort
+      - GrantedAccess
+      - Hashes
+      - Initiated
+      - IntegrityLevel
+      - IsExecutable
+      - LogonGuid
+      - LogonId
+      - NewThreadId
+      - ParentProcessGuid
+      - ParentProcessId
+      - PreviousCreationUtcTime
+      - ProcessGuid
+      - ProcessId
+      - Protocol
+      - SignatureStatus
+      - Signed
+      - SourceIp
+      - SourceIsIpv6
+      - SourcePort
+      - SourceProcessGUID
+      - SourceProcessGuid
+      - SourceProcessId
+      - SourceThreadId
+      - StartAddress
+      - TargetProcessGUID
+      - TargetProcessGuid
+      - TargetProcessId
+      - TerminalSessionId
+      - UtcTime
+  - sources: [windows_sysmon]
+    trust: trusted
+    why: Names from the defender's own Sysmon configuration or from Sysmon's port table.
+    fields: [RuleName, DestinationPortName, SourcePortName]
+  - sources: [windows_sysmon]
+    trust: attacker
+    kind: command
+    why: Whoever starts a process chooses its whole command line.
+    fields: [CommandLine, ParentCommandLine]
+  - sources: [windows_sysmon]
+    trust: attacker
+    kind: path
+    why: File, folder and pipe names are chosen by whoever creates them.
+    fields:
+      - Image
+      - ParentImage
+      - SourceImage
+      - TargetImage
+      - TargetFilename
+      - ImageLoaded
+      - CurrentDirectory
+      - PipeName
+      - StartModule
+  - sources: [windows_sysmon]
+    trust: attacker
+    kind: path
+    why: Copied from the version resource inside the program file, which its author writes.
+    fields: [OriginalFileName]
+  - sources: [windows_sysmon]
+    trust: attacker
+    kind: text
+    why: >-
+      Copied from the version resource or the certificate of the program file, which its
+      author writes.
+    fields: [Company, Description, FileVersion, Product, Signature]
+  - sources: [windows_sysmon]
+    trust: attacker
+    kind: registry
+    why: Any process with write access chooses the names of the keys and values it creates.
+    fields: [TargetObject]
+  - sources: [windows_sysmon]
+    trust: attacker
+    kind: command
+    why: Whoever writes a registry value or a WMI subscription chooses its data.
+    fields: [Details, Destination]
+  - sources: [windows_sysmon]
+    trust: attacker
+    kind: text
+    why: Module paths, function names and WMI object names chosen by the acting program.
+    fields: [CallTrace, StartFunction, Name, Operation, Type]
+  - sources: [windows_sysmon]
+    trust: attacker
+    kind: domain
+    why: Taken from reverse DNS, which the owner of the address controls.
+    fields: [DestinationHostname, SourceHostname]
+
+  # --- Security --------------------------------------------------------------------------
+  - sources: [windows_security]
+    trust: trusted
+    why: Identifiers, access masks and object classes assigned by Windows.
+    fields:
+      - AccessList
+      - AccessMask
+      - AccessReason
+      - HandleId
+      - IpAddress
+      - LogonType
+      - ObjectServer
+      - ObjectType
+      - PrivilegeList
+      - ProcessId
+      - ResourceAttributes
+      - RestrictedSidCount
+      - SubjectLogonId
+      - TransactionId
+  - sources: [windows_security]
+    trust: attacker
+    kind: path
+    why: File, object and share names are chosen by whoever creates them.
+    fields: [ObjectName, ProcessName, RelativeTargetName, ShareName]
+  - sources: [windows_security]
+    trust: attacker
+    kind: command
+    why: Whoever starts a process chooses its whole command line.
+    fields: [CommandLine]
+
+  # --- PowerShell ------------------------------------------------------------------------
+  - sources: [windows_powershell]
+    trust: trusted
+    why: Counters and identifiers assigned by the PowerShell engine.
+    fields: [MessageNumber, MessageTotal, ScriptBlockId]
+  - sources: [windows_powershell]
+    trust: attacker
+    kind: command
+    why: The code itself, its parameters and its comments, as the script's author wrote them.
+    fields: [ContextInfo, Payload, ScriptBlockText]
+  - sources: [windows_powershell]
+    trust: attacker
+    kind: path
+    why: The script's own path, named by whoever saved it.
+    fields: [Path]
+
+  # --- System ----------------------------------------------------------------------------
+  - sources: [windows_system]
+    trust: attacker
+    kind: command
+    why: Whoever installs a service chooses its name and the command it runs.
+    fields: [ImagePath, ServiceName]
+
+  # --- CloudTrail ------------------------------------------------------------------------
+  - sources: [aws_cloudtrail]
+    trust: trusted
+    why: Written by AWS from its own API model (event names, regions, IDs, times, flags).
+    fields:
+      - additionalEventData.AuthenticationMethod
+      - additionalEventData.CipherSuite
+      - additionalEventData.MFAUsed
+      - additionalEventData.MobileVersion
+      - additionalEventData.SignatureVersion
+      - awsRegion
+      - errorCode
+      - eventCategory
+      - eventID
+      - eventName
+      - eventSource
+      - eventTime
+      - eventType
+      - eventVersion
+      - managementEvent
+      - readOnly
+      - recipientAccountId
+      - requestID
+      - resources.accountId
+      - resources.type
+      - responseElements.ConsoleLogin
+      - responseElements.accessKey.accessKeyId
+      - responseElements.accessKey.createDate
+      - responseElements.accessKey.status
+      - responseElements.deletionDate
+      - responseElements.requestId
+      - sessionCredentialFromConsole
+      - sourceIPAddress
+      - tlsDetails.cipherSuite
+      - tlsDetails.tlsVersion
+      - userIdentity.accessKeyId
+      - userIdentity.accountId
+      - userIdentity.sessionContext.attributes
+      - userIdentity.sessionContext.sessionIssuer.accountId
+      - userIdentity.sessionContext.sessionIssuer.principalId
+      - userIdentity.sessionContext.sessionIssuer.type
+      - userIdentity.type
+  - sources: [aws_cloudtrail]
+    trust: attacker
+    kind: user_agent
+    why: Any API client sets it freely.
+    fields: [userAgent]
+  - sources: [aws_cloudtrail]
+    trust: attacker
+    kind: user
+    why: >-
+      IAM user and role names are chosen by whoever creates them, and the role session name
+      by whoever assumes the role. Names known to the asset inventory are shown as they are.
+    fields:
+      - userIdentity.arn
+      - userIdentity.principalId
+      - userIdentity.userName
+      - userIdentity.sessionContext.sessionIssuer.arn
+      - userIdentity.sessionContext.sessionIssuer.userName
+      - requestParameters.userName
+      - responseElements.accessKey.userName
+  - sources: [aws_cloudtrail]
+    trust: attacker
+    kind: text
+    why: >-
+      API parameters are what the caller sent; AWS repeats them in the response, the resource
+      names and the error message.
+    fields: [requestParameters, responseElements, resources, errorMessage, additionalEventData]
+  - sources: [aws_cloudtrail]
+    trust: attacker
+    kind: domain
+    why: The host header the client sent.
+    fields: [tlsDetails.clientProvidedHostHeader, requestParameters.Host]
+  - sources: [aws_cloudtrail]
+    trust: attacker
+    kind: url
+    why: The console address, with query parameters from the visitor's browser.
+    fields: [additionalEventData.LoginTo]
+
+  # --- Zeek ------------------------------------------------------------------------------
+  - sources:
+      - zeek_conn
+      - zeek_dns
+      - zeek_http
+      - zeek_ssl
+      - zeek_dce_rpc
+      - zeek_kerberos
+      - zeek_smb
+    trust: trusted
+    why: Connection identifiers, addresses, ports and times assigned by Zeek.
+    fields: [ts, uid, id, proto]
+  - sources: [zeek_dns]
+    trust: trusted
+    why: Decoded by Zeek from numeric codes in the packet.
+    fields:
+      - AA
+      - RA
+      - RD
+      - TC
+      - Z
+      - opcode
+      - opcode_name
+      - qclass
+      - qclass_name
+      - qtype
+      - qtype_name
+      - rcode
+      - rcode_name
+      - rejected
+      - trans_id
+  - sources: [zeek_dns]
+    trust: attacker
+    kind: domain
+    why: The client chooses every name it looks up.
+    fields: [query]
+  - sources: [zeek_http]
+    trust: trusted
+    why: Counted or detected by Zeek itself.
+    fields:
+      - orig_fuids
+      - request_body_len
+      - resp_fuids
+      - resp_mime_types
+      - response_body_len
+      - status_code
+      - trans_depth
+  - sources: [zeek_http]
+    trust: attacker
+    kind: method
+    why: Free text to the client, although servers accept only a few values.
+    fields: [method, version]
+  - sources: [zeek_http]
+    trust: attacker
+    kind: text
+    why: The reason phrase is written by the web server, which may be the attacker's.
+    fields: [status_msg]
+  - sources: [zeek_http]
+    trust: attacker
+    kind: url
+    why: Any HTTP client sets it freely.
+    fields: [referrer, uri]
+  - sources: [zeek_http]
+    trust: attacker
+    kind: domain
+    why: The Host header is free text to the client, whatever address it connects to.
+    fields: [host]
+  - sources: [zeek_http]
+    trust: attacker
+    kind: user_agent
+    why: Any HTTP client sets it freely.
+    fields: [user_agent]
+  - sources: [zeek_ssl]
+    trust: trusted
+    why: Decoded by Zeek from the handshake's numeric codes, or hashes it computed.
+    fields: [cert_chain_fps, cipher, curve, established, resumed, ssl_history, version]
+  - sources: [zeek_ssl]
+    trust: attacker
+    kind: domain
+    why: The client chooses the server name it asks for.
+    fields: [server_name]

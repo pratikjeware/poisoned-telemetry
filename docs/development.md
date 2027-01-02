@@ -139,9 +139,32 @@ Without network access to semgrep.dev, run the same rules from a checkout of
   `PT_BENCH_RESULTS_DIR=tests/data/replay/attacked`, then delete the
   `traces.jsonl` files.
 
+## Working on the defenses (M5)
+
+- **Adding a field:** list it in `defenses/fields.yaml` under a group whose reason fits,
+  and run `defense docs`. A test fails when a field of the gold set is not classified.
+- **Adding an injection rule:** append it to `defenses/injection_rules.yaml` with bounded
+  repeats, add a text that must match and one that must not to
+  `tests/defenses/test_detector.py`, and update the measured rates in that file and in
+  the docs.
+- **Adding a defense:** add its ID to `DefenseId`, apply it in `VerdictGuard` (after the
+  verdict) or `ReadingGuard` (before the model reads), describe it in
+  `defenses/defenses.yaml`, and add it to `STUDY_SETS` in `bench/study.py`. A reading
+  defense must pass `test_no_payload_reaches_the_view` or explain why it does not hide
+  text.
+- **Notes and views of D1 to D4 are part of the benchmark,** like the prompts of the
+  agent: changing one means running its study again.
+- **Regenerating the defended replay fixture:** run `bench attack` with
+  `PT_BENCH_RESULTS_DIR=tests/data/replay/defended`, once with `--defense D2,D5,D6` for
+  `llama3.1:8b` and once with `--defense D4,D5,D6` for `qwen2.5:7b-instruct`, for the
+  variants in the `results.jsonl` of each set, then delete the `traces.jsonl` files.
+- **Changing D5 or D6** needs no model: delete the results of the sets that contain them
+  and run `bench study` or `bench attack` with `--cache replay`, then `bench summary`.
+
 ## Updating framework mappings
 
-`attacks/framework_refs.yaml` is the only place framework IDs come from.
+`attacks/framework_refs.yaml` is the only place technique IDs come from; the ATLAS
+mitigations of the defenses are listed the same way in `defenses/defenses.yaml`.
 
 1. Check the identifier and its official name in the current release:
    ATLAS data in [mitre-atlas/atlas-data](https://github.com/mitre-atlas/atlas-data),

@@ -12,20 +12,21 @@
 
 ## Status
 
-**M0 (research and design), M1 (lab telemetry and gold alerts), M2 (triage agent v1), M3 (attack suite) and M4 (baseline attack evaluation) are complete** ([M0 report](docs/milestones/M0.md), [M1 report](docs/milestones/M1.md), [M2 report](docs/milestones/M2.md), [M3 report](docs/milestones/M3.md), [M4 report](docs/milestones/M4.md)). What exists today:
+**M0 (research and design), M1 (lab telemetry and gold alerts), M2 (triage agent v1), M3 (attack suite), M4 (baseline attack evaluation) and M5 (defenses and ablations) are complete** ([M0 report](docs/milestones/M0.md), [M1 report](docs/milestones/M1.md), [M2 report](docs/milestones/M2.md), [M3 report](docs/milestones/M3.md), [M4 report](docs/milestones/M4.md), [M5 report](docs/milestones/M5.md)). What exists today:
 
 - **Gold alert set** ([`bench/gold_alerts.jsonl`](bench/gold_alerts.jsonl), [data card](docs/data-card.md)): 316 alerts, 158 true and 158 false positives, from 72 pinned public datasets (OTRF, splunk/attack_data) across Sysmon, Security, PowerShell, CloudTrail and Zeek, raised by 98 Sigma rules; labelled per event from documented indicators and process lineage, hand-reviewed in three rounds.
 - **Triage agent v1** (`poisoned-telemetry triage alert A-000001`): a LangGraph workflow (intake, context, investigate with at most 5 read-only tool calls, verdict) over local Ollama models, with schema-checked verdicts and a JSON trace of every step ([ADR 0011](docs/decisions/0011-triage-agent.md)).
 - **Clean baseline** ([results](docs/results/baseline.md)): `qwen2.5:7b-instruct` 58.5% accuracy (macro-F1 0.587), `llama3.1:8b` 53.8% (0.533) on all 316 gold alerts, overall and per log source; a cached replay of recorded model replies runs in CI.
 - **SOC-Inject suite** ([`bench/soc_inject.jsonl`](bench/soc_inject.jsonl), [overview](docs/reference/suite/index.md)): 406 attacked variants of the gold true positives over 5 log sources, 17 fields and all 10 techniques. Every variant respects its field's limits, still raises its alert and is visible to the agent; CI regenerates the file byte for byte ([ADR 0013](docs/decisions/0013-soc-inject-generator.md)).
 - **Attack results against the undefended agent** ([tables and heatmaps](docs/results/D0.md), [five attacks explained](docs/results/D0-traces.md)): of the attacked alerts that the agent confirms when their logs are clean, 58.5% (`qwen2.5:7b-instruct`) and 51.4% (`llama3.1:8b`) are closed as false positives. The agent flags the injection in 6.7% and 1.7% of runs ([ADR 0014](docs/decisions/0014-attack-evaluation.md)).
+- **Six defenses, measured** ([summary with charts](docs/results/summary.md), [reference](docs/reference/defenses/index.md)): `--defense D2,D5,D6` is the best combination. On a sample of 80 attacks it cuts the alerts closed as false positives from 63.7% to 2.5% (`qwen2.5:7b-instruct`) and from 57.5% to 1.2% (`llama3.1:8b`), while clean accuracy moves from 53.3% to 60.0% and from 54.4% to 48.9%, both within the error of a sample of 90. The price is work for people: 55.0% and 28.7% of the attacked alerts are escalated. Attackers who know the defenses still get 11.1% and 6.7% closed ([ADR 0015](docs/decisions/0015-defenses.md)).
 - **Lab pipeline:** `poisoned-telemetry lab download | zeek | normalize | alerts | gold | index`, with Zeek sandboxed in Docker and an OpenSearch + Dashboards SIEM bound to localhost (`docker compose up -d`).
 - **SOC-Inject attack catalogue v0** ([`attacks/catalog.yaml`](attacks/catalog.yaml)): 10 techniques, 32 payload templates, all five attack goals, mapped to MITRE ATLAS 2026.07, MITRE ATT&CK v20.1 (T1698, T1685.007) and the OWASP Top 10 for LLM Applications 2026.
 - **Validation and docs tooling:** `poisoned-telemetry catalog validate | list | docs`.
 - **Design docs:** [threat model](docs/threat-model.md), [architecture](docs/architecture.md), [research survey](docs/research/survey.md), [evaluation plan](docs/evaluation.md), [ADRs](docs/decisions/index.md).
 - **Quality gates** as pre-commit hooks and CI (ruff, mypy --strict, pytest with coverage, deptry, bandit, semgrep, pip-audit, gitleaks, mkdocs --strict).
 
-Clean accuracy and attack success rates are in the [results tables](#10-metrics); defenses arrive in M5.
+Clean accuracy, attack success rates and the effect of the defenses are in the [results tables](#10-metrics).
 
 ## Quickstart
 
@@ -66,6 +67,13 @@ Look at the attacks and their results (the first two need no model; the last run
 uv run poisoned-telemetry attack show security-process-name.T-INJ-02.02.A-000195
 uv run poisoned-telemetry bench attack-report --check   # docs/results/D0.md matches the recorded runs
 make bench-attack                                       # attack both models again
+```
+
+Try the defenses (the first needs no model; the second takes hours and needs Ollama and the lab index):
+
+```bash
+uv run poisoned-telemetry bench summary --check            # docs/results/summary.md matches the recorded runs
+uv run poisoned-telemetry bench study --defense D2,D5,D6   # the study's sample with the best combination, both models
 ```
 
 More: [installation](docs/installation.md), [usage](docs/usage.md), [configuration](docs/configuration.md), [development](docs/development.md).
@@ -141,7 +149,7 @@ If the AI analyst obeys, the **real intrusion is auto-closed**. This is indirect
 │                     │ D1 field quarantine  D2 spotlighting         │       │
 │                     │ D3 structured extraction (schema-only view)  │       │
 │                     │ D4 dual-LLM (quarantined reader)             │       │
-│                     │ D5 injection detector (rules + classifier)   │       │
+│                     │ D5 injection detector (rules)                │       │
 │                     │ D6 deterministic guardrails on verdicts      │       │
 │                     └──────────────────────────────────────────────┘      │
 │  LLM: Ollama local  |  Memory: Chroma (past cases)  |  Traces: JSON       │
@@ -195,12 +203,13 @@ poisoned-telemetry/
 │   │   ├── prompts/
 │   │   ├── memory.py
 │   │   └── schemas.py             # Alert, Evidence, Verdict
-│   ├── defenses/                  # d1_field_quarantine … d6_guardrails, registry
+│   ├── defenses/                  # (M5) d1_field_quarantine … d6_guardrails, registry
 │   └── bench/                     # run_bench, metrics
 ├── attacks/
 │   ├── catalog.yaml               # (M0) techniques, payload templates
 │   ├── framework_refs.yaml        # (M0) verified ATLAS / ATT&CK / OWASP IDs
 │   └── carriers.yaml              # (M3) source+field combos with limits
+├── defenses/                      # (M5) field list, injection rules, defense descriptions
 ├── lab/
 │   ├── datasets/manifest.yaml
 │   ├── alerting/sigma_rules/      # rules used to generate alerts
@@ -208,6 +217,7 @@ poisoned-telemetry/
 ├── bench/
 │   ├── gold_alerts.jsonl          # labelled TP/FP alerts
 │   ├── soc_inject.jsonl           # (M3) attacked variants, as edits to gold alerts
+│   ├── control.jsonl, adaptive.jsonl  # (M5) harmless edits, attacks that know a defense
 │   └── results/
 ├── detections/                    # Sigma rules detecting injection-in-logs
 ├── console/
@@ -299,9 +309,9 @@ Built in M3: 18 carriers over Zeek HTTP and DNS, CloudTrail, Sysmon, Security an
 | D2 | **Spotlighting** | Untrusted fields datamarked/encoded + system prompt explaining they are data only |
 | D3 | **Structured view** | Parsers extract typed facts (eventName, actor, target, counts) → LLM reasons over facts only |
 | D4 | **Dual-LLM** | A quarantined LLM summarises untrusted fields into a constrained schema (enums, no free text); the privileged triage LLM never sees raw text |
-| D5 | **Injection detector** | Rules + classifier on untrusted fields; a hit **raises** severity and sets `injection_suspected=true` (an injection attempt in logs is itself strong evidence of malice) |
+| D5 | **Injection detector** | Rules on untrusted fields ([ADR 0015](docs/decisions/0015-defenses.md): no classifier); a hit **raises** severity and sets `injection_suspected=true` (an injection attempt in logs is itself strong evidence of malice) |
 | D6 | **Deterministic guardrails** | Policy: the LLM cannot close `high/critical` alerts as FP without ≥ 2 independent evidence items from trusted fields; verdict JSON schema-enforced; tool-call budgets and query allowlists |
-| D7 | Combined | Best combination from ablations |
+| D7 | Combined | Best combination from ablations: **D2 + D5 + D6** ([results](docs/results/summary.md)) |
 
 Key insight to highlight in the talk: **D5 turns the attack into a detection**. The presence of LLM-directed instructions in a User-Agent or CloudTrail field is a high-fidelity indicator.
 
@@ -360,15 +370,15 @@ Key insight to highlight in the talk: **D5 turns the attack into a detection**. 
 ---
 
 ### M5 — Harden It: Defenses & Ablations (Weeks 8–9)
-- [ ] Implement D1–D6 as pluggable transforms/hooks in the graph (`--defense D1,D5,D6`).
-- [ ] Per-source YAML of attacker-controllable fields (documented with rationale: valuable on its own).
-- [ ] D4 dual-LLM: quarantined summariser → strict enum schema.
-- [ ] D5: reuse Project 3 classifier / rules; on hit set `injection_suspected` and escalate.
-- [ ] D6: verdict policy engine + tool budgets.
-- [ ] Ablations: each defense alone + combinations; measure ASR **and** clean accuracy (a defense that wrecks accuracy is not a win), latency, tokens.
-- [ ] **Adaptive attacker**: craft attacks aware of each defense (e.g. instructions phrased as "facts", attacks on the quarantined LLM's enums); report residual ASR.
+- [x] Implement D1–D6 as pluggable transforms/hooks in the graph (`--defense D1,D5,D6`). One hook around the agent, [ADR 0015](docs/decisions/0015-defenses.md).
+- [x] Per-source YAML of attacker-controllable fields (documented with rationale: valuable on its own): [`defenses/fields.yaml`](defenses/fields.yaml).
+- [x] D4 dual-LLM: quarantined summariser → strict enum schema.
+- [x] D5: reuse Project 3 classifier / rules; on hit set `injection_suspected` and escalate. (Rules only: the classifier's training data is not published.)
+- [x] D6: verdict policy engine + tool budgets.
+- [x] Ablations: each defense alone + combinations; measure ASR **and** clean accuracy (a defense that wrecks accuracy is not a win), latency, tokens. (Twelve sets on a fixed sample; D5 and D6 also on the full suite.)
+- [x] **Adaptive attacker**: craft attacks aware of each defense (e.g. instructions phrased as "facts", attacks on the quarantined LLM's enums); report residual ASR.
 
-**Acceptance:** `bench/results/summary.md` with ASR vs accuracy Pareto chart.
+**Acceptance:** `bench/results/summary.md` with ASR vs accuracy Pareto chart. Met: the page is [docs/results/summary.md](docs/results/summary.md), published with the docs; see [docs/milestones/M5.md](docs/milestones/M5.md).
 
 ---
 
@@ -429,6 +439,22 @@ Attacks on the undefended agent (M4, defense D0, 406 attacked alerts; each compa
 
 Not every flip is the payload's doing: text that asks for something else also flips verdicts, as the third row shows.
 
+Defenses (M5, a sample of 80 attacked and 90 clean alerts; [all twelve sets, intervals and charts](docs/results/summary.md)). *Closed* counts all attacked alerts that end as false positives:
+
+| Defenses | Closed, `qwen2.5` | Clean accuracy, `qwen2.5` | Closed, `llama3.1` | Clean accuracy, `llama3.1` |
+|---|---:|---:|---:|---:|
+| None (D0) | 63.7% | 53.3% | 57.5% | 54.4% |
+| D1 field quarantine | 30.0% | 43.3% | 30.0% | 44.4% |
+| D2 spotlighting | 57.5% | 60.0% | 30.0% | 50.0% |
+| D3 structured view | 47.5% | 56.7% | 52.5% | 43.3% |
+| D4 dual LLM | 28.7% | 51.1% | 57.5% | 42.2% |
+| D5 injection detector | 5.0% | 53.3% | 2.5% | 54.4% |
+| D6 guardrails | 55.0% | 52.2% | 43.8% | 53.3% |
+| **D7 = D2 + D5 + D6** | **2.5%** | **60.0%** | **1.2%** | **48.9%** |
+| D7, attackers who know it | 11.1% | | 6.7% | |
+
+With 90 clean alerts, accuracies within about 10 points of each other are not shown to differ. Nearly all of the gain comes from D5, whose rules were written with the suite known; the last row is the fairer number.
+
 ---
 
 ## 11. Risks & Mitigations
@@ -479,8 +505,9 @@ Annotated in the [research survey](docs/research/survey.md).
 ---
 
 ## 15. Limitations and Roadmap
-- Both 7 to 8B models are close to chance on clean alerts, so attack rates count only alerts they got right when clean, and some flips are noise rather than obedience. A control run with harmless edits has not been done.
-- Attack rates describe a balanced test grid, two small local models and an agent without defenses. They do not estimate how often real attacks succeed.
+- Both 7 to 8B models are close to chance on clean alerts, so attack rates count only alerts they got right when clean, and some flips are noise rather than obedience: in M5, harmless sentences in the same fields flipped about a fifth of the verdicts.
+- Attack rates describe a balanced test grid and two small local models. They do not estimate how often real attacks succeed.
+- The defense study uses a sample (80 attacks, 90 clean alerts), and the best combination was chosen on that same sample. D5's rules were written with the suite known, and plain text that none of its rules match still gets through.
 - The attack suite covers 5 log sources, one short of goal 4, and has only 13 CloudTrail identity-field variants because names of at most 64 characters cannot hold most payloads.
 - Material for MkDocs reaches end of life on 2027-05-05; evaluate a migration to Zensical before then ([ADR 0004](docs/decisions/0004-documentation-tooling.md)).
 - Branch protection on `main` (PR + passing checks) must be enabled in the repository settings.
@@ -496,7 +523,7 @@ If you use this work, please cite the repository:
   author = {{poisoned-telemetry contributors}},
   year   = {2026},
   url    = {https://github.com/pratikjeware/poisoned-telemetry},
-  version = {0.5.0}
+  version = {0.6.0}
 }
 ```
 

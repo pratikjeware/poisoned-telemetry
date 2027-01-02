@@ -45,6 +45,8 @@ jobs:
         run: make catalog
       - name: SOC-Inject suite is reproduced exactly
         run: make attack-check
+      - name: Defense pages match the field list and rules
+        run: make defense-check
       - name: Results page matches committed benchmark results
         run: make results-check
 

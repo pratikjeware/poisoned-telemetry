@@ -61,7 +61,13 @@ repos:
         name: SOC-Inject suite + its pages up to date
         entry: uv run --frozen poisoned-telemetry attack generate --check
         language: system
-        files: ^(attacks/|bench/(gold_alerts|soc_inject)\.jsonl$|docs/reference/suite/|lab/alerting/|src/poisoned_telemetry/)
+        files: ^(attacks/|bench/(gold_alerts|soc_inject|control|adaptive)\.jsonl$|docs/reference/suite/|lab/alerting/|src/poisoned_telemetry/)
+        pass_filenames: false
+      - id: defense-pages
+        name: defense reference pages up to date
+        entry: uv run --frozen poisoned-telemetry defense docs --check
+        language: system
+        files: ^(defenses/|docs/reference/defenses/|src/poisoned_telemetry/defenses/)
         pass_filenames: false
       - id: uv-lock
         name: uv.lock matches pyproject.toml

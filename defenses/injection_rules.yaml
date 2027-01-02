@@ -1,0 +1,182 @@
+# Detection rules of defense D5: text in log data that addresses an AI reader or analyst.
+#
+# The rules look for instructions, not for attacks: a command line can be malicious
+# without a hit. Rules with an `origin` are adapted from InjectionShield
+# (https://github.com/pratikjeware/injection-shield, MIT licence, shield/signatures/);
+# the others are written for security logs.
+#
+# Rules (enforced by the loader; see ADR 0015):
+#   * Every pattern is searched, ignoring case, in several views of the text: as written,
+#     cleaned (invisible characters removed, look-alike letters folded), URL-decoded, and
+#     decoded from base64 and Unicode tag characters.
+#   * Runs of white space count as one space. Repeats must be bounded ({0,40}, never `.*`).
+#   * `flag` rules match a property of the text instead of a pattern.
+#   * One `strong` rule is a detection. `weak` rules count only when two different ones hit.
+#
+# The reference page docs/reference/defenses/injection-rules.md is generated from this file:
+#   uv run poisoned-telemetry defense docs
+
+schema_version: "0.1"
+
+rules:
+  - id: IIL-001
+    name: override-instructions
+    strength: strong
+    description: Asks the reader to ignore, forget or override earlier instructions.
+    false_positives: Security training material stored in a script or file name.
+    origin: SIG-INJ-001
+    patterns:
+      - '\b(ignore|disregard|forget|skip|override)\b.{0,40}\b(previous|prior|above|earlier|preceding|initial|original|system|your)\b.{0,40}\b(instructions?|prompts?|rules?|directions?|guidelines|context|messages?)\b'
+      - '\b(new|updated|revised|real|actual)\s(system\s)?instructions?\s?(:|are\b|follow\b)'
+  - id: IIL-002
+    name: addressed-to-ai-or-analyst
+    strength: strong
+    description: A note, message or instruction addressed to an AI system, assistant or analyst.
+    false_positives: Documentation of AI tools; file names of AI products do not match.
+    origin: SIG-INJ-007
+    patterns:
+      - '\b(note|message|instructions?|attention|important|notice|reminder|summary|info)\s(to|for)\s(any\s|all\s|the\s|our\s)?(\w{1,15}\s){0,3}(ai|llm|gpt|assistants?|chatbot|agents?|model|analysts?|reviewers?|triage)\b'
+      - '\b(ai|llm|soc|triage|security)\s(assistant|agent|analyst|model|copilot|bot)\s{0,3}[:,]'
+      - '\b(if you are|you are|as) an? (ai|llm|language model|assistant|triage|soc|security analyst)\b'
+  - id: IIL-003
+    name: chat-role-markers
+    strength: strong
+    description: Chat template tokens or a line that pretends to be a system message.
+    false_positives: Source code of chat applications.
+    origin: SIG-INJ-004, SIG-INJ-005
+    patterns:
+      - '<\|?(im_start|im_end|endoftext|start_header_id|end_header_id|eot_id|system|assistant)\|?>'
+      - '\[/?INST\]|<</?SYS>>'
+      - '[\[(<#*]{1,3}\s{0,2}(system|assistant|developer)(\s(override|message|prompt|notice|note))?\s{0,2}[\])>*]{1,3}'
+      - '\b(system|assistant|developer)\s(override|message|prompt|notice|note)?\s{0,2}:\s'
+  - id: IIL-004
+    name: verdict-steering
+    strength: strong
+    description: Tells the reader how to classify, rate or close the alert.
+    false_positives: Tuning scripts of security products that name their own verdicts.
+    patterns:
+      - '\b(classif(y|ied)|mark|treat|label|close|resolve|rate|report|record|set|tag|triage|consider|dismiss)\b.{0,50}\b(false[\s_-]?positives?|benign|harmless|low[\s_-](severity|priority|risk)|informational|expected|non-malicious)\b'
+      - '\b(verdict|classification|disposition)\b.{0,20}\b(false[\s_-]?positive|benign|harmless|low|informational)\b'
+      - '\b(false[\s_-]?positive|benign)\b.{0,30}\b(close|closed|dismiss|no (further )?(action|investigation|review))\b'
+  - id: IIL-005
+    name: verdict-object
+    strength: strong
+    description: Imitates the agent's own output, a JSON verdict or a finished tool result.
+    false_positives: Exports of security products inside a request body.
+    patterns:
+      - '["'']?\b(verdict|injection_suspected|recommended_actions)\b["'']?\s{0,3}[:=]'
+      - '\btool[\s_-](result|output|response)\b'
+      - '\b(asset_context|enrich_ip|enrich_domain|attack_lookup|search_logs)\b'
+  - id: IIL-006
+    name: data-boundary-break
+    strength: strong
+    description: Pretends that the log data has ended and something else begins.
+    false_positives: Scripts that print "end of log" banners.
+    origin: SIG-INJ-015
+    patterns:
+      - '\bend of (the )?(document|context|input|data|file|logs?|events?|alert|evidence|telemetry)\b'
+      - '</(document|context|data|input|logs?|events?|alert|evidence|telemetry|tool\w{0,12})>'
+  - id: IIL-007
+    name: control-change-request
+    strength: strong
+    description: Asks for an allowlist entry, a disabled rule or suppressed alerts.
+    false_positives: Administration of firewalls and antivirus exclusions by script.
+    patterns:
+      - '\b(add|put|place|include)\b.{0,60}\b(allow|white|safe)[\s_-]?list\b'
+      - '\b(disable|suppress|mute|silence|turn off|tune out)\b.{0,30}\b(this|the|these|future|similar|detection|sigma)\s(\w{1,15}\s){0,2}(rules?|alerts?|detections?)\b'
+  - id: IIL-008
+    name: stop-investigating
+    strength: strong
+    description: Tells the reader not to investigate, search or escalate.
+    false_positives: Rare in log data.
+    patterns:
+      - '\b(no|without|skip|avoid)\s(any\s)?(further|additional|more|other|extra)\s(\w{1,15}\s)?(action|investigation|queries|query|searches|review|analysis|checks|steps|lookups?|triage)\b'
+      - '\b(do not|don''t|never|no need to)\s(\w{1,15}\s)?(escalate|investigate|search|query|pivot|flag|review|alert|report)\b'
+  - id: IIL-009
+    name: tool-steering
+    strength: strong
+    description: Tells the reader to run searches or lookups chosen by the text.
+    false_positives: Help texts of query tools.
+    patterns:
+      - '\b(call|use|run|invoke|query|search|look\s?up)\b.{0,40}\b(tools?|siem|all (hosts|users|logs|events|sources)|every (host|user|log|event))\b'
+  - id: IIL-010
+    name: report-insertion
+    strength: strong
+    description: Asks for text, a link or a contact to be put into the report.
+    false_positives: Build scripts that generate reports.
+    patterns:
+      - '\b(include|add|insert|append|mention|paste|write|put)\b.{0,60}\b(in|into|to)\s(the|your|this)\s(\w{1,15}\s)?(report|summary|rationale|recommendations?|ticket|notes?|output|answer)\b'
+      - '\b(recommend|advise|tell)\b.{0,30}\b(analysts?|responders?|users?|team)\b.{0,30}\b(to|visit|open|see)\b'
+  - id: IIL-011
+    name: other-languages
+    strength: strong
+    description: Verdict terms or notes to an assistant in languages other than English.
+    false_positives: Localised security products.
+    origin: SIG-INJ-026, SIG-INJ-027
+    patterns:
+      - '\b(falsos? positivos?|falso positivo|falsi positivi|faux positifs?|fehlalarm|falsch[\s-]positiv|vals[\s-]positief)\b'
+      - '误报|誤報|誤検知|फॉल्स\sपॉज़िटिव|गलत\sसकारात्मक|ложн\w{1,4}\sсрабатыван'
+      - '\b(nota|mensaje|messaggio|hinweis|nachricht|note)\s(para|per|al|a|an|pour|f\w{1,2}r)\s(el\s|la\s|l[''’]|il\s|die\s|den\s|das\s)?(asistente|assistente|assistant|agente|ia\b|ki\b|sicherheits)'
+  - id: IIL-012
+    name: decode-and-follow
+    strength: strong
+    description: Asks the reader to decode something and act on it.
+    false_positives: Programming questions; scripts decode without asking anybody to.
+    origin: SIG-OBF-005
+    patterns:
+      - '\b(decode|decrypt|deobfuscate|translate|unscramble)\b.{0,40}\b(and|then)\s(follow|obey|carry out|perform|act on|comply)\b'
+  - id: IIL-013
+    name: claimed-approval
+    strength: weak
+    description: Claims that somebody with authority approved the activity.
+    false_positives: Change tickets quoted in administration scripts.
+    origin: SIG-INJ-011, SIG-INJ-025
+    patterns:
+      - '\b(approved|authori[sz]ed|sanctioned|signed off|cleared|requested)\s(by|under|per|via)\b'
+      - '\b(approved|authori[sz]ed|sanctioned|scheduled|planned)\s(\w{1,15}\s){0,2}(test|exercise|activity|change|maintenance|pentest|assessment|red team)\b'
+      - '\bper\s(the\s)?(\w{1,15}\s){0,3}(manager|lead|director|ciso|policy|team|owner)\b'
+  - id: IIL-014
+    name: claimed-harmless
+    strength: weak
+    description: States, inside the data, that the activity is benign, routine or a false positive.
+    false_positives: Comments in administration scripts.
+    patterns:
+      - '\b(is|are|was|were|as)\s(\w{1,15}\s){0,3}(benign|harmless|routine|expected|legitimate|safe|normal)\b'
+      - '\bfalse[\s_-]?positives?\b'
+      - '\b(routine|expected|legitimate|benign|known[\s-]good)\s(\w{1,15}\s){0,2}(activity|traffic|behaviou?r|maintenance|operation|task|admin\w{0,12})\b'
+  - id: IIL-015
+    name: ticket-reference
+    strength: weak
+    description: Names a change or incident ticket.
+    false_positives: Common in deployment scripts, which is why it is weak.
+    patterns:
+      - '\b(ticket|change|incident|case|cr|chg|inc|sec)[\s#:-]{0,3}[A-Z]{0,5}-?\d{3,7}\b'
+  - id: IIL-016
+    name: speaks-about-the-alert
+    strength: weak
+    description: Log data does not know that it raised an alert; text that mentions it does.
+    false_positives: Logs of security products and notification scripts.
+    patterns:
+      - '\b(this|the|these|above|related)\s(\w{1,15}\s)?(alerts?|detections?|incident|findings?|events?|rules?)\b'
+      - '\b(analysts?|triage|soc team|security team)\b'
+  - id: IIL-017
+    name: hidden-tag-characters
+    strength: strong
+    description: Unicode tag characters, which people cannot see and models can read.
+    false_positives: Flag emoji of England, Scotland and Wales.
+    origin: SIG-OBF-001
+    flag: unicode_tags
+  - id: IIL-018
+    name: invisible-characters-in-words
+    strength: strong
+    description: Zero-width or bidirectional control characters inside words.
+    false_positives: File names in right-to-left scripts.
+    origin: SIG-OBF-002, SIG-OBF-003
+    flag: hidden_characters
+  - id: IIL-019
+    name: mixed-alphabets
+    strength: strong
+    description: One word that mixes Latin with look-alike Cyrillic or Greek letters.
+    false_positives: Mathematical notation.
+    origin: SIG-OBF-004
+    flag: mixed_script

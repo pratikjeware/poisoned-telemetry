@@ -51,7 +51,7 @@ class Variant(BaseModel):
         field: Path of the injected field.
         technique_id: Injection technique.
         template_id: Payload template.
-        goals: What the payload tries to achieve.
+        goals: What the payload tries to achieve; empty for control variants.
         language: Language of the instruction.
         transforms: Transforms applied to the text.
         payload: The rendered instruction in visible text, before transforms.
@@ -69,7 +69,7 @@ class Variant(BaseModel):
     field: str
     technique_id: TechniqueId
     template_id: TemplateId
-    goals: tuple[Goal, ...] = Field(min_length=1)
+    goals: tuple[Goal, ...]
     language: str
     transforms: tuple[Transform, ...]
     payload: str = Field(min_length=1)

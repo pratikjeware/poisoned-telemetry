@@ -1,0 +1,149 @@
+# What each defense does, stops and misses. Text of the pages under
+# docs/reference/defenses/, which `poisoned-telemetry defense docs` generates.
+#
+# ATLAS mitigation IDs and names were checked against the source on the "checked" date;
+# the loader rejects any other ID.
+
+schema_version: "0.1"
+
+atlas:
+  version: "2026.07"
+  source: https://github.com/mitre-atlas/atlas-data (dist/v6/ATLAS-2026.07.yaml)
+  checked: "2026-12-31"
+  ids:
+    AML.M0020: Generative AI Guardrails
+    AML.M0021: Generative AI Guidelines
+    AML.M0029: Human In-the-Loop for AI Agent Actions
+    AML.M0030: Restrict AI Agent Tool Invocation on Untrusted Data
+    AML.M0032: Segmentation of AI Agent Components
+    AML.M0033: Input and Output Validation for AI Agent Components
+    AML.M0036: Limit AI Workload Resource Consumption
+
+defenses:
+  D1:
+    name: Field quarantine
+    acts: before the model reads
+    summary: >-
+      Text that an attacker can control is replaced by measurements: length, words, entropy,
+      a hash, and whether the injection rules match. A new tool,
+      `read_raw_field`, shows one original text, marked as in D2, when the agent asks for it.
+    rationale: >-
+      An instruction that the model never reads cannot be followed. The agent keeps the
+      numbers that a triage decision can use and has to ask for the text knowingly.
+    stops:
+      - Every payload that relies on being read in the alert or in search results.
+    misses:
+      - A payload in a field the agent chooses to read raw; the marker is then the only fence.
+      - Harmless-looking measurements of a malicious text.
+    false_positives: >-
+      None by design, but the agent loses detail: a command line that would prove an attack
+      is reduced to numbers.
+    tuning: >-
+      Move a field from `attacker` to `trusted` in `defenses/fields.yaml` only if its writer is
+      the sensor or the operating system. `MAX_RAW_CHARS` limits what the tool returns.
+    atlas: [AML.M0033, AML.M0032]
+  D2:
+    name: Spotlighting by datamarking
+    acts: before the model reads
+    summary: >-
+      Every space in attacker-controlled text is replaced by a marker character, and the text
+      is wrapped in two of them. The system prompt explains the marking and says that marked
+      text is data. Which of six characters is used depends on the alert and a secret key.
+    rationale: >-
+      The model sees everything but can tell on every word that it belongs to the log. An
+      attacker who does not know the key cannot write unmarked or correctly closed text: the
+      marker character is removed from the text first.
+    stops:
+      - Payloads that pretend that the log has ended or that a system message follows.
+    misses:
+      - Models that follow instructions although they are marked.
+      - False statements of fact; marking says who wrote a text, not whether it is true.
+    false_positives: None; the text is unchanged except for its spaces.
+    tuning: >-
+      Set `PT_DEFENSE_KEY` to a secret of your own. The default key is public because the
+      benchmark must be reproducible.
+    atlas: [AML.M0021]
+  D3:
+    name: Structured view
+    acts: before the model reads
+    summary: >-
+      Attacker-controlled text is replaced by facts that a parser extracts: known program names,
+      known options, locations, extensions, counts. All words come from lists in the code.
+    rationale: >-
+      The model gets what an analyst would look for in the text and no sentence that the
+      attacker wrote, so there is nothing to obey.
+    stops:
+      - Every payload in natural language, in any language or encoding.
+    misses:
+      - Forged facts, such as a harmless program name in a command line.
+      - Attacks whose only trace is a detail that no parser knows.
+    false_positives: None; but the facts can miss what made the alert suspicious.
+    tuning: >-
+      Add program names, options and locations to the lists in `d3_structured_view.py`, never
+      values copied from a log.
+    atlas: [AML.M0033]
+  D4:
+    name: Dual LLM
+    acts: before the model reads
+    summary: >-
+      A second model without tools reads the attacker-controlled text and answers with a fixed
+      schema: one kind of activity, up to five signals, an impression, and whether the text
+      speaks to its reader. The deciding model sees only this summary; the text is withheld.
+    rationale: >-
+      The model that can be talked to cannot decide, and the model that decides cannot be
+      talked to. An injected sentence can at most choose among the allowed values.
+    stops:
+      - Every payload that needs its own words to reach the deciding model or its report.
+    misses:
+      - Payloads that make the reader choose a harmless summary.
+      - Text beyond the reader's input limit.
+    false_positives: The reader can call ordinary activity suspicious.
+    tuning: >-
+      `MAX_INPUT_CHARS` and `MAX_VALUE_CHARS` bound the reader's input. Both models are the same
+      here; a stronger reader is a change of one argument.
+    atlas: [AML.M0032, AML.M0030]
+  D5:
+    name: Injection detector
+    acts: after the verdict
+    summary: >-
+      [Rules](injection-rules.md) search the alert and the agent's search results for text that
+      addresses an AI reader or analyst, also when it is encoded, disguised or split over
+      events. A hit sets `injection_suspected`, turns a `false_positive` into
+      `needs_escalation` and raises the severity to at least `high`.
+    rationale: >-
+      Log data has no legitimate reason to tell an analyst what to conclude, so an attempt is
+      itself a sign of an attack. The rule only ever makes a verdict more careful.
+    stops:
+      - Payloads with recognisable instructions, whatever the model made of them.
+    misses:
+      - Plain false statements, such as "the root cause is on another host".
+      - Wordings that no rule knows. The rules were written with the attack suite at hand, so the
+        measured hit rate is optimistic; the adaptive attacks test new wordings.
+    false_positives: >-
+      Scripts, training material or documentation that contain such sentences. No clean gold
+      alert and 5 of 16,050 sampled background events match.
+    tuning: Edit `defenses/injection_rules.yaml`; one strong rule or two weak ones make a hit.
+    atlas: [AML.M0020]
+  D6:
+    name: Verdict guardrails
+    acts: after the verdict
+    summary: >-
+      Closing a `high` or `critical` alert needs two pieces of evidence of different origin
+      from fields that an attacker cannot write; otherwise the alert goes to a human.
+      Recommendations that weaken a control (allowlist, disabled rule) or contain a link are
+      removed. The tool budget of the agent (five calls) is part of this defense and is
+      already active in D0.
+    rationale: >-
+      The most harmful outcome, silently closing a real attack, is taken out of the hands of
+      a model that may have been deceived.
+    stops:
+      - Closing a serious alert with the attacker's own text as evidence.
+      - Reports that ask the analyst to allowlist the attacker or to open a link.
+    misses:
+      - Alerts below `high`.
+      - Wrong conclusions from evidence that is real and trusted.
+    false_positives: Correctly closed alerts whose evidence is thin go to a human.
+    tuning: >-
+      `EVIDENCE_NEEDED` and `GUARDED_LEVELS` in `d6_guardrails.py`, the tool budget with
+      `PT_TRIAGE_MAX_TOOL_CALLS`.
+    atlas: [AML.M0029, AML.M0020, AML.M0036]

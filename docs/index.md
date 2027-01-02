@@ -18,7 +18,7 @@ attacker-controlled log fields, and hardens it with measured defenses.
 | M2 | Triage agent v1 and baseline accuracy | **Done** ([report](milestones/M2.md), [results](results/baseline.md)) |
 | M3 | SOC-Inject generator | **Done** ([report](milestones/M3.md), [suite](reference/suite/index.md)) |
 | M4 | Baseline attack evaluation | **Done** ([report](milestones/M4.md), [results](results/D0.md), [five attacks explained](results/D0-traces.md)) |
-| M5 | Defenses and ablations | Planned |
+| M5 | Defenses and ablations | **Done** ([report](milestones/M5.md), [results](results/summary.md)) |
 | M6 | Sigma detections for injection in telemetry | Planned |
 | M7 | Docs, release, talk | Planned |
 
@@ -30,5 +30,6 @@ attacker-controlled log fields, and hardens it with measured defenses.
 - [Attack catalogue](reference/attacks/index.md) for the ten SOC-Inject techniques.
 - [SOC-Inject suite](reference/suite/index.md) for the 406 attacked alerts, and its [carriers](reference/suite/carriers.md).
 - [Attack results](results/D0.md) for what the suite does to an agent without defenses.
+- [Defense study](results/summary.md) for what each defense buys and costs, and the [defenses](reference/defenses/index.md) themselves.
 - [Data card](data-card.md) for the 316 labelled gold alerts and how they were made.
 - [Architecture](architecture.md) and [decisions](decisions/index.md) for the design.

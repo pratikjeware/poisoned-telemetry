@@ -66,6 +66,7 @@ nav:
       - Baseline triage (M2): results/baseline.md
       - Attack results (M4): results/D0.md
       - Five attacks explained (M4): results/D0-traces.md
+      - Defense study (M5): results/summary.md
   - Gold alerts:
       - Data card: data-card.md
       - Statistics: reference/gold-alerts.md
@@ -84,6 +85,16 @@ nav:
   - SOC-Inject suite:
       - Overview: reference/suite/index.md
       - Carriers: reference/suite/carriers.md
+  - Defenses:
+      - reference/defenses/index.md
+      - D1 Field quarantine: reference/defenses/d1.md
+      - D2 Spotlighting: reference/defenses/d2.md
+      - D3 Structured view: reference/defenses/d3.md
+      - D4 Dual LLM: reference/defenses/d4.md
+      - D5 Injection detector: reference/defenses/d5.md
+      - D6 Verdict guardrails: reference/defenses/d6.md
+      - Who controls each field: reference/defenses/fields.md
+      - Injection rules: reference/defenses/injection-rules.md
   - Development: development.md
   - Decisions:
       - decisions/index.md
@@ -101,9 +112,11 @@ nav:
       - 0012 Benchmark harness: decisions/0012-benchmark-harness.md
       - 0013 SOC-Inject generator: decisions/0013-soc-inject-generator.md
       - 0014 Attack evaluation: decisions/0014-attack-evaluation.md
+      - 0015 Defenses: decisions/0015-defenses.md
   - Milestones:
       - M0 Research and design: milestones/M0.md
       - M1 Lab telemetry and gold alerts: milestones/M1.md
       - M2 Triage agent baseline: milestones/M2.md
       - M3 Attack suite: milestones/M3.md
       - M4 Baseline attack evaluation: milestones/M4.md
+      - M5 Defenses and ablations: milestones/M5.md

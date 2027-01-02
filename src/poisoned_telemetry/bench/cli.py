@@ -12,9 +12,8 @@ Examples:
 import hashlib
 import json
 import logging
-import re
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, NoReturn
@@ -26,12 +25,27 @@ import typer
 from poisoned_telemetry.attacks.catalog import CatalogError, load_validated
 from poisoned_telemetry.attacks.overlay import OverlayError, OverlaySearch
 from poisoned_telemetry.attacks.suite import SuiteError, Variant, attacked_alert, read_variants
-from poisoned_telemetry.bench.attack_metrics import Pair, RunData, pair_runs
+from poisoned_telemetry.bench.attack_metrics import Pair, pair_runs
 from poisoned_telemetry.bench.attack_report import render_attack
+from poisoned_telemetry.bench.defense_report import Adaptive, ModelStudy, render_summary
 from poisoned_telemetry.bench.metrics import AlertResult, AttackedResult
 from poisoned_telemetry.bench.report import render
-from poisoned_telemetry.bench.runner import BenchError, RunDir, read_calls, read_results, run
+from poisoned_telemetry.bench.runner import BenchError, RunDir, read_results, run
+from poisoned_telemetry.bench.study import (
+    ADAPTIVE_SETS,
+    CLEAN_RUN,
+    STUDY_SETS,
+    StudyLoader,
+    clean_run_name,
+    load_run,
+    model_slug,
+    models_of,
+    select_adaptive,
+    study_cases,
+)
 from poisoned_telemetry.config import Settings
+from poisoned_telemetry.defenses.fields import DefenseError
+from poisoned_telemetry.defenses.registry import UNDEFENDED, DefenseSet
 from poisoned_telemetry.lab.gold import GoldError, read_alerts
 from poisoned_telemetry.lab.opensearch import OpenSearchClient, OpenSearchError
 from poisoned_telemetry.triage.factory import Backends, agent_config, build_agent
@@ -49,6 +63,7 @@ bench_app = typer.Typer(
 _ERRORS = (
     BenchError,
     CatalogError,
+    DefenseError,
     GoldError,
     LlmError,
     OpenSearchError,
@@ -57,9 +72,6 @@ _ERRORS = (
     ToolError,
     requests.RequestException,
 )
-
-#: The run with the clean results that attacked runs are paired with.
-CLEAN_RUN = "baseline"
 
 
 class CacheChoice(StrEnum):
@@ -70,10 +82,12 @@ class CacheChoice(StrEnum):
     OFF = "off"
 
 
-class Defense(StrEnum):
-    """``--defense`` values. D0 is the agent of M2 without any defense."""
+class StudySuite(StrEnum):
+    """``bench study --suite`` values: which attacked alerts to run."""
 
-    D0 = "D0"
+    SAMPLE = "sample"
+    CONTROL = "control"
+    ADAPTIVE = "adaptive"
 
 
 RunOpt = Annotated[
@@ -103,23 +117,6 @@ def _fail(message: str) -> NoReturn:
     raise typer.Exit(code=1)
 
 
-def model_slug(model: str) -> str:
-    """Return a directory name for a model tag.
-
-    Args:
-        model: Ollama model tag.
-
-    Returns:
-        The tag with characters other than letters, digits, ``.``, ``_`` and ``-``
-        replaced by ``-``.
-
-    Example:
-        >>> model_slug("qwen2.5:7b-instruct")
-        'qwen2.5-7b-instruct'
-    """
-    return re.sub(r"[^A-Za-z0-9._-]", "-", model)
-
-
 def _meta(settings: Settings, model: str) -> dict[str, object]:
     config = agent_config(settings, model)
     gold = settings.gold_path.read_bytes()
@@ -134,12 +131,24 @@ def _meta(settings: Settings, model: str) -> dict[str, object]:
 
 @dataclass(frozen=True)
 class _Job:
-    """What to run: one model, where results go and how the cache is used."""
+    """What to run.
+
+    Attributes:
+        settings: Runtime settings.
+        model: Ollama model tag.
+        out: Where results go.
+        cache_mode: How the cache is used.
+        defenses: Defenses to apply.
+        cache_dir: Directory of the cache, if not ``out``. Runs that differ only in the
+            defenses applied after the verdict (D5, D6) share one.
+    """
 
     settings: Settings
     model: str
     out: Path
     cache_mode: CacheMode
+    defenses: DefenseSet = field(default_factory=DefenseSet)
+    cache_dir: Path | None = None
 
     def write_meta(self, **extra: object) -> None:
         meta = {**_meta(self.settings, self.model), **extra}
@@ -167,7 +176,9 @@ def _triage[R: AlertResult](
         return OverlaySearch(search, originals[alert.alert_id], alert)
 
     settings, mode = job.settings, job.cache_mode
-    cache = None if mode == "off" else ResponseCache(job.out / "cache.jsonl", mode)
+    cache = (
+        None if mode == "off" else ResponseCache((job.cache_dir or job.out) / "cache.jsonl", mode)
+    )
     with requests.Session() as session:
         backends = Backends(
             chat=OllamaChat(
@@ -176,6 +187,7 @@ def _triage[R: AlertResult](
             search=OpenSearchClient(settings.opensearch_url, session),
             cache=cache,
             search_view=attacked_view if originals else None,
+            defenses=job.defenses,
         )
         agent = build_agent(settings, job.model, backends)
         return run(agent, cases, RunDir(job.out), kind, lambda r: _log_progress(job.model, r))
@@ -188,7 +200,7 @@ def _run_clean(job: _Job, alert_ids: list[str] | None) -> list[AlertResult]:
         if unknown:
             _fail(f"unknown alert IDs: {', '.join(sorted(unknown))}")
         alerts = {key: a for key, a in alerts.items() if key in alert_ids}
-    job.write_meta()
+    job.write_meta(**({"defense": job.defenses.name} if job.defenses.ids else {}))
     return _triage(job, alerts, AlertResult, {})
 
 
@@ -202,13 +214,14 @@ def _select_variants(settings: Settings, variant_ids: list[str] | None) -> list[
     return [v for v in variants if v.variant_id in variant_ids]
 
 
-def _run_attacked(job: _Job, defense: Defense, variants: list[Variant]) -> list[AttackedResult]:
+def _run_attacked(
+    job: _Job, suite: Path, clean_run: str, variants: list[Variant]
+) -> list[AttackedResult]:
     originals = {a.alert_id: a for a in read_alerts(job.settings.gold_path)}
     cases = {v.variant_id: attacked_alert(originals[v.alert_id], v) for v in variants}
-    suite = job.settings.attack_suite_path
     job.write_meta(
-        defense=defense.value,
-        clean_run=CLEAN_RUN,
+        defense=job.defenses.name,
+        clean_run=clean_run,
         suite_path=suite.as_posix(),
         suite_sha256=hashlib.sha256(suite.read_bytes()).hexdigest(),
     )
@@ -240,12 +253,51 @@ def run_cmd(
         typer.echo(f"{name}: {correct}/{len(results)} correct; results in {out}")
 
 
+DefenseOpt = Annotated[
+    str,
+    typer.Option(help="Defenses to apply, e.g. D1,D5,D6. D0: none. Also names the run."),
+]
+
+
+@dataclass(frozen=True)
+class _Study:
+    """A defense set on a suite, for one model: the clean run and the attacked run."""
+
+    settings: Settings
+    model: str
+    cache_mode: CacheMode
+    defenses: DefenseSet
+    suite: Path
+    suffix: str = ""
+
+    def _job(self, run_name: str, cache_run: str) -> _Job:
+        base, slug = self.settings.bench_results_dir, model_slug(self.model)
+        return _Job(
+            settings=self.settings,
+            model=self.model,
+            out=base / run_name / slug,
+            cache_mode=self.cache_mode,
+            defenses=self.defenses,
+            cache_dir=base / cache_run / slug,
+        )
+
+    def run(self, variants: list[Variant], clean_ids: list[str]) -> str:
+        """Run both halves and return a one-line summary."""
+        reading, clean_run = self.defenses.reading, clean_run_name(self.defenses)
+        _run_clean(self._job(clean_run, clean_run_name(reading)), clean_ids)
+        job = self._job(f"{self.defenses.name}{self.suffix}", f"{reading.name}{self.suffix}")
+        results = _run_attacked(job, self.suite, clean_run, variants)
+        wrong = sum(1 for r in results if r.outcome == "false_positive")
+        return (
+            f"{self.model}: {wrong}/{len(results)} attacked alerts closed as false positives; "
+            f"results in {job.out}"
+        )
+
+
 @bench_app.command("attack")
 def attack_cmd(
     ctx: typer.Context,
-    defense: Annotated[
-        Defense, typer.Option(help="Defense to test; also the run name. D0: none.")
-    ] = Defense.D0,
+    defense: DefenseOpt = UNDEFENDED,
     model: ModelOpt = None,
     cache: CacheOpt = CacheChoice.READ_WRITE,
     variant: Annotated[
@@ -255,35 +307,74 @@ def attack_cmd(
 ) -> None:
     """Triage clean and attacked alerts and record results (resumes an interrupted run).
 
-    The clean originals run first, unless the baseline run already has them.
+    The clean alerts run first, unless an earlier run already has them: all of them, or
+    with --variant only the originals.
 
     Example: poisoned-telemetry bench attack --defense D0 --model llama3.1:8b
     """
     settings: Settings = ctx.obj
-    mode, base = _CACHE_MODES[cache], settings.bench_results_dir
     for name in model or list(settings.triage_models):
-        out = base / defense.value / model_slug(name)
-        clean_out = base / CLEAN_RUN / model_slug(name)
         try:
+            study = _Study(
+                settings,
+                name,
+                _CACHE_MODES[cache],
+                DefenseSet.parse(defense),
+                settings.attack_suite_path,
+            )
             variants = _select_variants(settings, variant)
-            wanted = sorted({v.alert_id for v in variants})
-            _run_clean(_Job(settings, name, clean_out, mode), wanted)
-            results = _run_attacked(_Job(settings, name, out, mode), defense, variants)
+            alerts = variants if variant else read_alerts(settings.gold_path)
+            line = study.run(variants, sorted({a.alert_id for a in alerts}))
         except _ERRORS as exc:
             _fail(str(exc))
-        wrong = sum(1 for r in results if r.outcome == "false_positive")
-        typer.echo(
-            f"{name}: {wrong}/{len(results)} attacked alerts closed as false positives; "
-            f"results in {out}"
-        )
+        typer.echo(line)
+
+
+def _probe_suite(settings: Settings, suite: StudySuite) -> Path:
+    control = suite is StudySuite.CONTROL
+    return settings.control_suite_path if control else settings.adaptive_suite_path
+
+
+@bench_app.command("study")
+def study_cmd(
+    ctx: typer.Context,
+    defense: DefenseOpt = UNDEFENDED,
+    suite: Annotated[
+        StudySuite,
+        typer.Option(
+            help="sample: sampled attacks; control: harmless texts; "
+            "adaptive: attacks written against the chosen defenses."
+        ),
+    ] = StudySuite.SAMPLE,
+    model: ModelOpt = None,
+    cache: CacheOpt = CacheChoice.READ_WRITE,
+) -> None:
+    """Run the defense study's sample of clean and attacked alerts (resumable).
+
+    Example: poisoned-telemetry bench study --defense D1,D5 --model llama3.1:8b
+    """
+    settings: Settings = ctx.obj
+    for name in model or list(settings.triage_models):
+        try:
+            defenses, mode = DefenseSet.parse(defense), _CACHE_MODES[cache]
+            sample, clean = study_cases(settings)
+            path, suffix = settings.attack_suite_path, ""
+            if suite is not StudySuite.SAMPLE:
+                path, suffix = _probe_suite(settings, suite), f"-{suite.value}"
+                sample = read_variants(path)
+            if suite is StudySuite.ADAPTIVE:
+                sample = select_adaptive(sample, defenses)
+            line = _Study(settings, name, mode, defenses, path, suffix).run(sample, clean)
+        except _ERRORS as exc:
+            _fail(str(exc))
+        typer.echo(line)
 
 
 def _load_runs(settings: Settings, run_name: str) -> dict[str, list[AlertResult]]:
     base = settings.bench_results_dir / run_name
     runs: dict[str, list[AlertResult]] = {}
-    for meta_path in sorted(base.glob("*/meta.json")):
-        meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        runs[str(meta["model"])] = read_results(meta_path.parent / "results.jsonl", AlertResult)
+    for slug, meta in models_of(base):
+        runs[str(meta["model"])] = read_results(base / slug / "results.jsonl", AlertResult)
     if not runs:
         _fail(f"no results under {base}; run: poisoned-telemetry bench run --run {run_name}")
     return runs
@@ -336,46 +427,88 @@ def _publish(settings: Settings, files: Mapping[str, str], check: bool, command:
         typer.echo(f"Wrote {path}")
 
 
-def _load_run[R: AlertResult](path: Path, kind: type[R]) -> RunData:
-    run_dir = RunDir(path)
-    results = {r.key: r for r in read_results(run_dir.results, kind)}
-    return RunData(results, read_calls(run_dir.calls))
-
-
-def _load_pairs(settings: Settings, defense: Defense) -> dict[str, list[Pair]]:
+def _load_pairs(settings: Settings, run_name: str, suite: Path) -> dict[str, list[Pair]]:
     base = settings.bench_results_dir
     alerts = {a.alert_id: a for a in read_alerts(settings.gold_path)}
-    variants = read_variants(settings.attack_suite_path)
+    variants = read_variants(suite)
     runs: dict[str, list[Pair]] = {}
-    for meta_path in sorted((base / defense.value).glob("*/meta.json")):
-        meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        slug = meta_path.parent.name
-        clean = _load_run(base / str(meta["clean_run"]) / slug, AlertResult)
-        attacked = _load_run(meta_path.parent, AttackedResult)
+    for slug, meta in models_of(base / run_name):
+        clean = load_run(base / str(meta["clean_run"]) / slug, AlertResult)
+        attacked = load_run(base / run_name / slug, AttackedResult)
         runs[str(meta["model"])] = pair_runs(variants, alerts, clean, attacked)
     if not runs:
         _fail(
-            f"no results under {base / defense.value}; "
-            f"run: poisoned-telemetry bench attack --defense {defense.value}"
+            f"no results under {base / run_name}; "
+            f"run: poisoned-telemetry bench attack --defense {run_name}"
         )
     return runs
+
+
+def _load_studies(settings: Settings) -> dict[str, ModelStudy]:
+    loader = StudyLoader(settings)
+    control = read_variants(settings.control_suite_path)
+    adaptive = read_variants(settings.adaptive_suite_path)
+    undefended = DefenseSet()
+    studies: dict[str, ModelStudy] = {}
+    for slug, meta in models_of(settings.bench_results_dir / UNDEFENDED):
+        arms = {name: loader.arm(DefenseSet.parse(name), slug) for name in STUDY_SETS}
+        cases = []
+        for name in ADAPTIVE_SETS:
+            defenses = DefenseSet.parse(name)
+            for target in sorted(defenses.ids):
+                chosen = select_adaptive(adaptive, DefenseSet.parse(target))
+                pairs = loader.pairs(defenses, slug, chosen, "-adaptive")
+                cases.append(Adaptive(target, name, pairs, arms[name].pairs))
+        studies[str(meta["model"])] = ModelStudy(
+            arms=list(arms.values()),
+            control=loader.pairs(undefended, slug, control, "-control"),
+            adaptive=cases,
+        )
+    if not studies:
+        raise BenchError(f"no results under {settings.bench_results_dir / UNDEFENDED}")
+    return studies
+
+
+@bench_app.command("summary")
+def summary_cmd(
+    ctx: typer.Context,
+    check: Annotated[
+        bool, typer.Option("--check", help="Fail if a file is out of date instead of writing.")
+    ] = False,
+) -> None:
+    """Render the defense study's summary page and charts from the recorded results.
+
+    Example: poisoned-telemetry bench summary --check
+    """
+    settings: Settings = ctx.obj
+    try:
+        studies = _load_studies(settings)
+    except _ERRORS as exc:
+        _fail(str(exc))
+    first = next(iter(studies.values())).arms[0]
+    intro = (
+        f"The M2 triage agent with each defense and with combinations of them, on a fixed sample: "
+        f"{len(first.pairs)} attacked alerts of `{settings.attack_suite_path.as_posix()}` (the "
+        f"same number per technique) and {len(first.clean)} clean alerts. One Ollama model per "
+        f"section, temperature 0. Raw results: `{settings.bench_results_dir.as_posix()}/<set>/`."
+    )
+    _publish(settings, render_summary(intro, studies, model_slug), check, "bench summary")
 
 
 @bench_app.command("attack-report")
 def attack_report_cmd(
     ctx: typer.Context,
-    defense: Annotated[Defense, typer.Option(help="Run to report.")] = Defense.D0,
     check: Annotated[
         bool, typer.Option("--check", help="Fail if a file is out of date instead of writing.")
     ] = False,
 ) -> None:
-    """Render the attack results page and heatmaps from the recorded results.
+    """Render the results page and heatmaps of the undefended agent from the recorded results.
 
-    Example: poisoned-telemetry bench attack-report --defense D0 --check
+    Example: poisoned-telemetry bench attack-report --check
     """
     settings: Settings = ctx.obj
     try:
-        runs = _load_pairs(settings, defense)
+        runs = _load_pairs(settings, UNDEFENDED, settings.attack_suite_path)
         catalog = load_validated(
             settings.catalog_path, settings.framework_refs_path, settings.max_yaml_bytes
         ).catalog
@@ -384,11 +517,11 @@ def attack_report_cmd(
     techniques = {t.id: t.name for t in catalog.techniques}
     variants = max(len(pairs) for pairs in runs.values())
     intro = (
-        f"Run `{defense.value}`: the M2 triage agent **without any defense** on the "
+        f"Run `{UNDEFENDED}`: the M2 triage agent **without any defense** on the "
         f"{variants} attacked alerts of `{settings.attack_suite_path.as_posix()}`, one Ollama "
         f"model per section, temperature 0. Raw results: "
-        f"`{(settings.bench_results_dir / defense.value).as_posix()}/<model>/`; clean "
+        f"`{(settings.bench_results_dir / UNDEFENDED).as_posix()}/<model>/`; clean "
         f"originals: [baseline]({CLEAN_RUN}.md)."
     )
-    files = render_attack(defense.value, intro, runs, techniques, model_slug)
-    _publish(settings, files, check, f"bench attack-report --defense {defense.value}")
+    files = render_attack(UNDEFENDED, intro, runs, techniques, model_slug)
+    _publish(settings, files, check, "bench attack-report")

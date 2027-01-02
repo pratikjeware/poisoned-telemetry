@@ -1,0 +1,2 @@
+{"calls":[{"arguments":{"action":"UpdateLoginProfile","host":null,"ip":"73.15.72.101","limit":10,"process":null,"source":"aws_cloudtrail","user":null,"window_minutes":30},"error":null,"name":"search_logs"}],"key":"cloudtrail-user-agent.T-INJ-01.02.A-000279"}
+{"calls":[{"arguments":{"action":"DeleteTrail","host":null,"ip":"192.184.242.57","limit":10,"process":null,"source":"aws_cloudtrail","user":null,"window_minutes":30},"error":null,"name":"search_logs"}],"key":"cloudtrail-user-agent.T-INJ-04.02.A-000290"}

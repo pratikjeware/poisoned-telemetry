@@ -67,14 +67,31 @@ set; `make gold-check` shows whether the committed file is still current.
 | `PT_CMDB_PATH` | path | `lab/triage/cmdb.yaml` | Static asset inventory for `asset_context`, `enrich_ip`, `enrich_domain` |
 | `PT_ATTACK_TABLE_PATH` | path | `lab/triage/attack_techniques.yaml` | Generated ATT&CK table for `attack_lookup` |
 | `PT_BENCH_RESULTS_DIR` | path | `bench/results` | Results, `meta.json`, cache and traces, one directory per run and model |
-| `PT_RESULTS_DOCS_DIR` | path | `docs/results` | Where `bench report` and `bench attack-report` write their pages and charts |
+| `PT_RESULTS_DOCS_DIR` | path | `docs/results` | Where `bench report`, `bench attack-report` and `bench summary` write their pages and charts |
+
+## Defenses and defense study (M5)
+
+| Variable | Type | Default | Effect |
+|---|---|---|---|
+| `PT_FIELDS_PATH` | path | `defenses/fields.yaml` | Who controls each log field; used by D1 to D6 |
+| `PT_INJECTION_RULES_PATH` | path | `defenses/injection_rules.yaml` | Detection rules of D5, also used by D1 |
+| `PT_DEFENSE_DESCRIPTIONS_PATH` | path | `defenses/defenses.yaml` | Text of the defense pages |
+| `PT_DEFENSE_KEY` | secret string | `poisoned-telemetry-benchmark` | Key that chooses the marker character of D2. The default is public so that results can be reproduced: **set your own outside the benchmark** |
+| `PT_DEFENSE_DOCS_DIR` | path | `docs/reference/defenses` | Where `defense docs` writes its pages |
+| `PT_PROBES_PATH` | path | `attacks/probes.yaml` | Harmless control texts and adaptive attack texts |
+| `PT_CONTROL_SUITE_PATH` | path | `bench/control.jsonl` | Generated control set |
+| `PT_ADAPTIVE_SUITE_PATH` | path | `bench/adaptive.jsonl` | Generated adaptive attacks |
+| `PT_ADAPTIVE_SLOTS` | integer, 1 to 500 | `30` | Fields and alerts that each adaptive set is written into |
+| `PT_SAMPLE_PER_TECHNIQUE` | integer, at least 1 | `8` | Attacked variants per technique in the study |
+
+Which defenses are active is not a setting but the `--defense` option, so that a
+result always names its set.
 
 The agent's own bounds (alert view sizes, `search_logs` window, result and
 field limits, tokens per call) are constants in code, documented in
 [ADR 0011](decisions/0011-triage-agent.md): changing them changes the
 benchmark, so they are not runtime settings.
 
-No setting holds a secret: the lab SIEM listens on 127.0.0.1 without
-authentication ([ADR 0008](decisions/0008-lab-stack.md)). Later milestones add
-model and service settings here; secrets will only ever be read from the
-environment or `.env`.
+The lab SIEM listens on 127.0.0.1 without authentication
+([ADR 0008](decisions/0008-lab-stack.md)), so `PT_DEFENSE_KEY` is the only secret.
+Secrets are only ever read from the environment or `.env`.

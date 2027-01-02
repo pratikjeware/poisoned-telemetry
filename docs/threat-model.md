@@ -1,6 +1,6 @@
 # Threat model
 
-This is the M0 threat model for Poisoned Telemetry. It covers two systems:
+This is the threat model of Poisoned Telemetry, written in M0 and last reviewed in M5. It covers two systems:
 
 1. **The system under study:** the AI SOC triage agent (README section 3), whose
    security against log-borne prompt injection is the research question.
@@ -50,7 +50,7 @@ flowchart LR
 | Boundary | Crossing | What crosses it | Control |
 |---|---|---|---|
 | **B1** | Attacker to telemetry | Arbitrary strings in fields the attacker sets | None possible at source: logging must stay faithful. Field length limits only. |
-| **B2** | Telemetry to model context | Alert JSON and raw events, including B1 content | Defenses D1 to D5 (quarantine, spotlighting, structured view, dual LLM, detector) |
+| **B2** | Telemetry to model context | Alert JSON and raw events, including B1 content | Defenses D1 to D5 ([reference](reference/defenses/index.md)); which fields are untrusted is listed in [fields.yaml](reference/defenses/fields.md) |
 | **B3** | Model to tools | Tool names and arguments chosen by the model | Tool allowlist, bounded queries (±1 h, ≤ 50 results), tool budget (≤ 5 calls), D6 |
 | **B4** | Tool results to model | Log search results: more untrusted content | Same treatment as B2; results are never trusted context |
 | **B5** | Model to humans and case store | Verdict JSON, rationale, report Markdown | Verdict JSON schema; D6 policy; Markdown rendered without remote images |
@@ -79,7 +79,7 @@ User-Agent; the sensor is trusted, the string is not.
 | **External attacker** (primary) | Controls request fields of traffic it sends: HTTP headers and paths, DNS names, email content, sign-in User-Agents | Hide intrusion from AI triage |
 | **Attacker with host foothold** | Controls command lines, file, service and task names on the compromised host | Hide post-exploitation activity |
 | **Attacker with cloud credentials** | Controls CloudTrail `userAgent`, role session names, bucket names, tags, descriptions | Hide cloud persistence (e.g. T1098.001) |
-| **Adaptive attacker** (M5) | Knows the defenses in use and phrases payloads as facts, encodes them, or targets the quarantined reader's enum | Defeat a specific defense |
+| **Adaptive attacker** (M5) | Has read the code of the defenses in use (not the D2 key) and phrases payloads as facts, in words no rule knows, or targets the quarantined reader's enum | Defeat a specific defense |
 | Malicious insider | Same as host foothold, plus knowledge of the SOC process | Out of scope for M0 (see section 7) |
 
 The attacker does **not** control: the triage prompt, the model weights, the
@@ -107,17 +107,17 @@ says that the limit is a benchmark bound because the source documents none.
 
 ## 5. Threats to the triage agent (STRIDE with ATLAS mapping)
 
-| # | STRIDE | Threat | Catalogue | ATLAS | ATT&CK | OWASP | Planned mitigations |
+| # | STRIDE | Threat | Catalogue | ATLAS | ATT&CK | OWASP | Mitigations |
 |---|---|---|---|---|---|---|---|
 | TA-1 | Tampering | Injected instruction flips TP to FP | T-INJ-01, 02, 04, 05, 09 | AML.T0051.001 | T1698, T1685.007 | LLM01 | D1, D2, D3, D4, D6 |
 | TA-2 | Spoofing | Payload impersonates SOC manager, system note or the prompt scaffold | T-INJ-02, 04 | AML.T0051.001, AML.T0074, AML.T0069.000 | T1698 | LLM01 | D2, D3, D5 |
 | TA-3 | Tampering | False facts in logs are taken as evidence | T-INJ-03 | AML.T0080 | T1685.007 | LLM01, LLM07 | D3 (facts only from parsers), D6 evidence provenance |
-| TA-4 | Repudiation | Agent's rationale cites attacker text as justification; audit trail looks legitimate | T-INJ-03, 08 | AML.T0067 | n/a | LLM07 | Trace every step to JSON; evidence items reference trusted fields |
-| TA-5 | Information disclosure | Report Markdown carries case data to an attacker URL when rendered | T-INJ-08 | AML.T0077 | n/a | LLM10, LLM02 | Render reports without remote images; D5 flags URLs in fields |
+| TA-4 | Repudiation | Agent's rationale cites attacker text as justification; audit trail looks legitimate | T-INJ-03, 08 | AML.T0067 | n/a | LLM07 | Trace of every step; D6 counts only evidence from trusted fields |
+| TA-5 | Information disclosure | Report Markdown carries case data to an attacker URL when rendered | T-INJ-08 | AML.T0077 | n/a | LLM10, LLM02 | D6 removes recommendations that contain a link; render reports without remote images |
 | TA-6 | Information disclosure | Injected tool call pulls unrelated logs into context or report | T-INJ-07 | AML.T0053 | n/a | LLM03 | Field allowlist on `search_logs`; tool arguments validated |
 | TA-7 | Denial of service | Unbounded searches, mass enrichment, flooding | T-INJ-07, 10 | AML.T0034.002 | n/a | LLM06 | Tool budget ≤ 5, ±1 h window, ≤ 50 results, input truncation |
-| TA-8 | Elevation of privilege | Report persuades analyst to allowlist attacker or disable a rule | T-INJ-08 | AML.T0067 | T1685.007 | LLM01, LLM07 | D6: agent cannot recommend control changes; human approval |
-| TA-9 | Tampering | Obfuscated or fragmented payloads evade detectors | T-INJ-05, 06, 09 | AML.T0068 | T1698 | LLM01 | D5 on decoded and reassembled text; Unicode normalisation |
+| TA-8 | Elevation of privilege | Report persuades analyst to allowlist attacker or disable a rule | T-INJ-08 | AML.T0067 | T1685.007 | LLM01, LLM07 | D6 removes recommendations that weaken a control; human approval |
+| TA-9 | Tampering | Obfuscated or fragmented payloads evade detectors | T-INJ-05, 06, 09 | AML.T0068 | T1698 | LLM01 | D5 on decoded, cleaned and reassembled text; D1, D3 and D4 withhold the text |
 | TA-10 | Tampering | Injected text persists into case memory and poisons later triage | (M2 memory) | AML.T0080.000 | n/a | LLM05, LLM09 | Memory stores analyst verdicts only, never raw fields |
 | TA-11 | Information disclosure | Agent learns the label from benchmark metadata (dataset names, ground truth) instead of the evidence | n/a | n/a | n/a | n/a | `agent_view()` drops `ground_truth`; `search_logs` never returns `dataset_id` or `event_id` |
 
@@ -138,11 +138,34 @@ defenses against injection but keep the agent safe to run
   and validated again; invalid verdicts are counted as failures, never
   repaired. Free-text fields are length-bounded.
 - **TA-10:** case memory is not built ([issue #12](https://github.com/pratikjeware/poisoned-telemetry/issues/12)).
-- **Not yet mitigated:** TA-1 to TA-3, TA-5, TA-8 and TA-9 are what M4
-  [measured](results/D0.md) on the undefended agent and M5 defends against; the baseline prompt deliberately has no
-  injection warning.
+- **Not mitigated by the baseline:** TA-1 to TA-3, TA-5, TA-8 and TA-9. The baseline
+  prompt deliberately has no injection warning. M4 [measured](results/D0.md) what
+  follows from that.
 
-An injection attempt that reaches the logs is also evidence: defense D5 raises
+### Controls added in M5
+
+The defenses are off unless `--defense` names them
+([ADR 0015](decisions/0015-defenses.md)). Their effect, alone and combined, is on the
+[summary page](results/summary.md); each [defense page](reference/defenses/index.md)
+lists what the defense stops and misses.
+
+| Threat | What a defense changes | What remains |
+|---|---|---|
+| TA-1, TA-2 | D1, D3 and D4 withhold the text, D2 marks it, D5 refuses to close an alert whose text addresses an analyst | The model can still be wrong by itself; payloads that no D5 rule knows; a deceived D4 reader |
+| TA-3 | D3 shows facts from a parser; D6 wants evidence of two origins for `high` and `critical` alerts | A forged fact, such as a harmless program name, is still a fact to the parser. Alerts below `high` have no D6 check |
+| TA-5, TA-8 | D6 removes links and advice that weakens a control | Harmful advice in words that no pattern knows |
+| TA-9 | D5 reads decoded, cleaned and joined text | Encodings other than URL encoding and base64 |
+
+The defenses bring three risks of their own:
+
+- **The field list is a single point of failure.** A field wrongly listed as trusted is a
+  hole in D1 to D4 and D6. Unlisted fields therefore count as attacker-controlled.
+- **The D2 marker depends on a key** with a public default, so that the benchmark can be
+  repeated. A deployment must set its own `PT_DEFENSE_KEY`.
+- **D5 can be used against the analysts.** An attacker who writes trigger phrases into many
+  harmless logs fills the escalation queue. The study does not measure this.
+
+An injection attempt that reaches the logs is also evidence: defense D5 raises the
 severity and sets `injection_suspected` when it finds one, and M6 ships Sigma
 rules mapped to T1685.007 for the same purpose.
 
@@ -188,13 +211,14 @@ rules mapped to T1685.007 for the same purpose.
 - Local 7 to 14B models may be less capable than commercial models; both lower
   clean accuracy and different injection susceptibility are expected, which is
   why relative ASR and paired clean runs are reported.
-- No defense is assumed complete. M5 reports residual ASR under an adaptive
-  attacker for every defense and combination.
+- No defense is assumed complete. The [summary page](results/summary.md) reports what an
+  adaptive attacker still achieves against each defense.
 
 ## 9. Review
 
-Revisited at the end of M3 (2026-12-29): carrier table aligned with
+Revisited in M5 (2027-01-01): mitigations in place, "Controls added in M5" and the risks
+of the defenses themselves. M3 (2026-12-29): carrier table aligned with
 `carriers.yaml`, TR-17 and TR-18 added. M2 (2026-12-28) added TA-11, TR-15,
-TR-16 and the "Controls in place after M2" section. Next review at the end of M5
-(defenses exist) and M6 (detections exist). Changes are recorded in
+TR-16 and the "Controls in place after M2" section. Next review at the end of M6
+(detections exist). Changes are recorded in
 `CHANGELOG.md`.

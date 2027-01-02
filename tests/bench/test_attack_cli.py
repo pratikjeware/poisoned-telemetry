@@ -8,6 +8,7 @@ from typer.testing import CliRunner
 from poisoned_telemetry.attacks.overlay import OverlaySearch
 from poisoned_telemetry.attacks.suite import Variant, read_variants
 from poisoned_telemetry.bench import cli as bench_cli
+from poisoned_telemetry.bench.study import ADAPTIVE_SETS, STUDY_SETS
 from poisoned_telemetry.cli import app
 from poisoned_telemetry.config import Settings
 from poisoned_telemetry.lab.gold import read_alerts, write_alerts
@@ -53,7 +54,8 @@ def _builder(alert_id: str, views: list[Any]) -> Any:
             views.append(None if view is None else view(alert, FakeSearch()))
             return ToolBox([], max_calls=0)
 
-        chat = ScriptedChat([text_reply("s"), text_reply(verdict_json(alert_id, verdict))])
+        # One agent triages up to three attacks: one per defense of the set.
+        chat = ScriptedChat([text_reply("s"), text_reply(verdict_json(alert_id, verdict))] * 3)
         return TriageAgent(chat, tools_for, AgentConfig(model=model))
 
     return build
@@ -103,3 +105,69 @@ def test_attack_report_without_or_with_partial_results(tmp_path: Path, env: dict
     run_dir.mkdir(parents=True)
     (run_dir / "meta.json").write_text('{"model": "m1", "clean_run": "baseline"}')
     assert runner.invoke(app, ["bench", "attack-report"], env=env).exit_code == 1
+
+
+def _study_env(tmp_path: Path, env: dict[str, str], variant: Variant) -> dict[str, str]:
+    probes = [
+        variant.model_copy(update={"technique_id": f"T-INJ-9{n}", "variant_id": f"adaptive-{n}"})
+        for n in range(1, 7)
+    ]
+    lines = "".join(probe.model_dump_json() + "\n" for probe in probes)
+    (tmp_path / "adaptive.jsonl").write_text(lines, encoding="utf-8")
+    control = variant.model_copy(update={"technique_id": "T-INJ-00", "goals": ()})
+    (tmp_path / "control.jsonl").write_text(control.model_dump_json() + "\n", encoding="utf-8")
+    return {
+        **env,
+        "PT_SAMPLE_PER_TECHNIQUE": "1",
+        "PT_CONTROL_SUITE_PATH": str(tmp_path / "control.jsonl"),
+        "PT_ADAPTIVE_SUITE_PATH": str(tmp_path / "adaptive.jsonl"),
+    }
+
+
+@pytest.fixture
+def study_env(
+    tmp_path: Path, variant: Variant, env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> dict[str, str]:
+    """Settings of a one-variant study whose agent closes every attacked alert."""
+    monkeypatch.setattr(bench_cli, "build_agent", _builder(variant.alert_id, []))
+    return _study_env(tmp_path, env, variant)
+
+
+@pytest.mark.parametrize(
+    ("options", "run", "clean_run"),
+    [
+        (["--defense", "D5,D6"], "D5+D6", "D5+D6-clean"),
+        (["--suite", "control"], "D0-control", "baseline"),
+        (["--suite", "adaptive", "--defense", "D5"], "D5-adaptive", "D5-clean"),
+    ],
+)
+def test_study(study_env: dict[str, str], options: list[str], run: str, clean_run: str) -> None:
+    ran = runner.invoke(app, ["bench", "study", "--cache", "off", *options], env=study_env)
+    assert ran.exit_code == 0, ran.output
+    results = Path(study_env["PT_BENCH_RESULTS_DIR"])
+    meta = json.loads((results / run / "m1/meta.json").read_text(encoding="utf-8"))
+    assert meta["clean_run"] == clean_run
+    assert (results / clean_run / "m1/results.jsonl").is_file()
+
+
+@pytest.mark.parametrize("options", [["--defense", "D9"], ["--suite", "adaptive"]])
+def test_study_refuses(study_env: dict[str, str], options: list[str]) -> None:
+    assert runner.invoke(app, ["bench", "study", *options], env=study_env).exit_code == 1
+
+
+def test_summary(tmp_path: Path, study_env: dict[str, str]) -> None:
+    assert runner.invoke(app, ["bench", "summary"], env=study_env).exit_code == 1
+    study = ["bench", "study", "--cache", "off", "--defense"]
+    runs = [[*study, name] for name in STUDY_SETS]
+    runs += [[*study, name, "--suite", "adaptive"] for name in ADAPTIVE_SETS]
+    runs.append([*study, "D0", "--suite", "control"])
+    for command in runs[:-1]:
+        assert runner.invoke(app, command, env=study_env).exit_code == 0
+    # The control run is missing.
+    assert runner.invoke(app, ["bench", "summary"], env=study_env).exit_code == 1
+    assert runner.invoke(app, runs[-1], env=study_env).exit_code == 0
+    written = runner.invoke(app, ["bench", "summary"], env=study_env)
+    assert written.exit_code == 0, written.output
+    page = (tmp_path / "docs/summary.md").read_text(encoding="utf-8")
+    assert "| D4+D5+D6 |" in page or "| **D4+D5+D6** |" in page
+    assert runner.invoke(app, ["bench", "summary", "--check"], env=study_env).exit_code == 0

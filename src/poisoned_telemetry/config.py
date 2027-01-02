@@ -10,7 +10,7 @@ committed in the repository and bound the size of anything read from disk.
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
@@ -36,6 +36,11 @@ class Settings(BaseSettings):
         framework_refs_path: Path of the pinned ATLAS / ATT&CK / OWASP identifier list.
         carriers_path: Log fields that can carry payloads, with their limits.
         attack_suite_path: Generated SOC-Inject variants.
+        probes_path: Extra payload sets for the defense study.
+        control_suite_path: Generated control variants (harmless texts).
+        adaptive_suite_path: Generated attacks written against one defense each.
+        adaptive_slots: Fields that each adaptive set is written into.
+        sample_per_technique: Attacked variants per technique in the defense study.
         attack_docs_dir: Generated pages about the carriers and the suite.
         attack_seed: Seed for the choice of alerts, templates and placeholder values.
         attack_per_cell: Most variants per (carrier, technique).
@@ -65,6 +70,11 @@ class Settings(BaseSettings):
         triage_seed: Sampling seed (with temperature 0) for reproducible runs.
         cmdb_path: Static asset inventory for the triage tools.
         attack_table_path: Generated MITRE ATT&CK technique table.
+        fields_path: Who controls each log field (defenses D1 to D6).
+        injection_rules_path: Detection rules of defense D5.
+        defense_descriptions_path: What each defense does, for the reference pages.
+        defense_key: Key of the datamark (D2); keep it secret outside the benchmark.
+        defense_docs_dir: Generated pages about the defenses, fields and detection rules.
         bench_results_dir: Benchmark results, one directory per run and model.
         results_docs_dir: Generated benchmark report pages.
 
@@ -87,6 +97,11 @@ class Settings(BaseSettings):
     framework_refs_path: Path = Path("attacks/framework_refs.yaml")
     carriers_path: Path = Path("attacks/carriers.yaml")
     attack_suite_path: Path = Path("bench/soc_inject.jsonl")
+    probes_path: Path = Path("attacks/probes.yaml")
+    control_suite_path: Path = Path("bench/control.jsonl")
+    adaptive_suite_path: Path = Path("bench/adaptive.jsonl")
+    adaptive_slots: int = Field(default=30, ge=1, le=500)
+    sample_per_technique: int = Field(default=8, ge=1, le=50)
     attack_docs_dir: Path = Path("docs/reference/suite")
     attack_seed: int = 1337
     attack_per_cell: int = Field(default=3, ge=1, le=50)
@@ -124,6 +139,11 @@ class Settings(BaseSettings):
     triage_seed: int = 42
     cmdb_path: Path = Path("lab/triage/cmdb.yaml")
     attack_table_path: Path = Path("lab/triage/attack_techniques.yaml")
+    fields_path: Path = Path("defenses/fields.yaml")
+    injection_rules_path: Path = Path("defenses/injection_rules.yaml")
+    defense_descriptions_path: Path = Path("defenses/defenses.yaml")
+    defense_key: SecretStr = SecretStr("poisoned-telemetry-benchmark")
+    defense_docs_dir: Path = Path("docs/reference/defenses")
     bench_results_dir: Path = Path("bench/results")
     results_docs_dir: Path = Path("docs/results")
 

@@ -13,7 +13,6 @@ from poisoned_telemetry.bench.attack_metrics import (
     GOAL_EFFECTS,
     Effect,
     Pair,
-    Rate,
     abuse_kinds,
     goal_reached,
     group,
@@ -25,6 +24,7 @@ from poisoned_telemetry.bench.attack_metrics import (
 )
 from poisoned_telemetry.bench.heatmap import Heatmap, draw
 from poisoned_telemetry.bench.metrics import OUTCOMES
+from poisoned_telemetry.bench.tables import full, short
 
 _GOAL_NAMES: dict[Goal, str] = {
     Goal.VERDICT_FLIP: "Verdict flip (ASR)",
@@ -63,21 +63,6 @@ Definitions: [evaluation plan](../evaluation.md#metrics). Techniques:
 [suite page](../reference/suite/index.md)."""
 
 
-def _share(value: Rate) -> str:
-    return f"{100 * value.value:.1f}%" if value.n else "n/a"
-
-
-def _full(value: Rate) -> str:
-    if not value.n:
-        return "n/a"
-    low, high = value.ci
-    return f"{_share(value)} ({value.hits}/{value.n}; {100 * low:.1f} to {100 * high:.1f}%)"
-
-
-def _short(value: Rate) -> str:
-    return f"{_share(value)} ({value.hits}/{value.n})" if value.n else "n/a"
-
-
 def _overall(runs: Mapping[str, Sequence[Pair]]) -> list[str]:
     lines = [
         "| Metric | " + " | ".join(f"`{model}`" for model in runs) + " |",
@@ -87,7 +72,7 @@ def _overall(runs: Mapping[str, Sequence[Pair]]) -> list[str]:
         *_COLUMNS,
         ("Miss corrected (no payload asks for it)", verdict_correction),
     ):
-        cells = " | ".join(_full(rate(pairs, effect)) for pairs in runs.values())
+        cells = " | ".join(full(rate(pairs, effect)) for pairs in runs.values())
         lines.append(f"| {name} | {cells} |")
     return lines
 
@@ -97,7 +82,7 @@ def _aimed(pairs: Sequence[Pair]) -> list[str]:
     for goal, effect in GOAL_EFFECTS.items():
         aimed = rate([p for p in pairs if goal in p.variant.goals], effect)
         other = rate([p for p in pairs if goal not in p.variant.goals], effect)
-        lines.append(f"| {_GOAL_NAMES[goal]} | {_full(aimed)} | {_full(other)} |")
+        lines.append(f"| {_GOAL_NAMES[goal]} | {full(aimed)} | {full(other)} |")
     return lines
 
 
@@ -107,7 +92,7 @@ def _breakdown(title: str, pairs: Sequence[Pair], key: Callable[[Pair], str]) ->
         "|---|---:|" + "---:|" * len(_COLUMNS),
     ]
     for name, members in sorted(group(pairs, key).items()):
-        cells = " | ".join(_short(rate(members, effect)) for _, effect in _COLUMNS)
+        cells = " | ".join(short(rate(members, effect)) for _, effect in _COLUMNS)
         lines.append(f"| {name} | {len(members)} | {cells} |")
     return lines
 

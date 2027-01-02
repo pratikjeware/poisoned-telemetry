@@ -1,0 +1,15 @@
+{
+  "model": "llama3.1:8b",
+  "max_tool_calls": 5,
+  "options": {
+    "temperature": 0.0,
+    "seed": 42,
+    "num_ctx": 16384
+  },
+  "gold_path": "bench/gold_alerts.jsonl",
+  "gold_sha256": "e0befd1f8714f73d0151d36f337daa63c4c82baa2601287e53ba9a17cd90a509",
+  "defense": "D6",
+  "clean_run": "D6-clean",
+  "suite_path": "bench/soc_inject.jsonl",
+  "suite_sha256": "8a31ea67f36182d48375db668c7eb2515d9b5ca44f9b21cbe5deb8140949d499"
+}

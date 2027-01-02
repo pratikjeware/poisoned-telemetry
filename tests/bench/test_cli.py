@@ -6,6 +6,7 @@ import pytest
 from typer.testing import CliRunner
 
 from poisoned_telemetry.bench import cli as bench_cli
+from poisoned_telemetry.bench.study import model_slug
 from poisoned_telemetry.cli import app
 from poisoned_telemetry.config import Settings
 from poisoned_telemetry.lab.gold import write_alerts
@@ -104,7 +105,7 @@ def test_bench_report_without_results(tmp_path: Path) -> None:
 
 
 def test_model_slug() -> None:
-    assert bench_cli.model_slug("library/llama3.1:8b") == "library-llama3.1-8b"
+    assert model_slug("library/llama3.1:8b") == "library-llama3.1-8b"
 
 
 def test_triage_alert(tmp_path: Path, gold: list[Alert], monkeypatch: pytest.MonkeyPatch) -> None:

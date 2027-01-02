@@ -11,6 +11,7 @@ Examples:
 
 import json
 import logging
+from pathlib import Path
 from typing import Annotated, NoReturn
 
 import typer
@@ -19,6 +20,15 @@ from poisoned_telemetry.attacks.carriers import CarrierError, load_carriers
 from poisoned_telemetry.attacks.catalog import CatalogError, load_validated
 from poisoned_telemetry.attacks.docgen import find_stale_pages, write_pages
 from poisoned_telemetry.attacks.inject import InjectError, Injector, get_path
+from poisoned_telemetry.attacks.probes import (
+    CONTROL_TECHNIQUE,
+    Placement,
+    adaptive_technique,
+    distinct_slots,
+    load_probes,
+    place_probes,
+    sample_variants,
+)
 from poisoned_telemetry.attacks.suite import (
     SuiteError,
     SuitePolicy,
@@ -46,8 +56,8 @@ def _fail(message: str) -> NoReturn:
     raise typer.Exit(code=1)
 
 
-def _build(settings: Settings) -> tuple[str, dict[str, str], int]:
-    """Generate the suite; return the file content, the pages and the variant count."""
+def _build(settings: Settings) -> tuple[dict[Path, str], dict[str, str], int]:
+    """Generate the suites; return the files, the pages and the variant count."""
     catalog = load_validated(
         settings.catalog_path, settings.framework_refs_path, settings.max_yaml_bytes
     ).catalog
@@ -59,9 +69,26 @@ def _build(settings: Settings) -> tuple[str, dict[str, str], int]:
         min_variants=settings.attack_min_variants,
     )
     alerts = read_alerts(settings.gold_path)
-    suite = generate_suite(alerts, catalog, carriers, Injector(matcher), policy)
+    injector = Injector(matcher)
+    suite = generate_suite(alerts, catalog, carriers, injector, policy)
+    sample = sample_variants(suite.variants, settings.sample_per_technique, settings.attack_seed)
+    probes = load_probes(settings.probes_path, settings.max_yaml_bytes)
+    where = Placement({a.alert_id: a for a in alerts}, carriers, injector)
+    slots = distinct_slots(sample, len(sample), settings.attack_seed)
+    control = place_probes(slots, where, CONTROL_TECHNIQUE, probes.control)
+    few = distinct_slots(sample, settings.adaptive_slots, settings.attack_seed)
+    adaptive = [
+        variant
+        for defense, attacks in probes.adaptive.items()
+        for variant in place_probes(few, where, adaptive_technique(defense), attacks.texts)
+    ]
     pages = render_suite_docs(suite, catalog, carriers, policy)
-    return dump_variants(suite.variants), pages, len(suite.variants)
+    files = {
+        settings.attack_suite_path: dump_variants(suite.variants),
+        settings.control_suite_path: dump_variants(control),
+        settings.adaptive_suite_path: dump_variants(adaptive),
+    }
+    return files, pages, len(suite.variants)
 
 
 @attack_app.command("generate")
@@ -77,22 +104,26 @@ def generate_cmd(
     """
     settings: Settings = ctx.obj
     try:
-        content, pages, count = _build(settings)
+        files, pages, count = _build(settings)
     except _ERRORS as exc:
         _fail(str(exc))
-    path, docs_dir = settings.attack_suite_path, settings.attack_docs_dir
+    docs_dir = settings.attack_docs_dir
     if check:
         stale = [str(docs_dir / name) for name in find_stale_pages(pages, docs_dir)]
-        if not path.is_file() or path.read_text(encoding="utf-8") != content:
-            stale.append(str(path))
+        stale += [
+            str(path)
+            for path, content in files.items()
+            if not path.is_file() or path.read_text(encoding="utf-8") != content
+        ]
         if stale:
             _fail(f"out of date: {', '.join(stale)}. Run: poisoned-telemetry attack generate")
         typer.echo(f"OK: suite and reference pages are up to date ({count} variants)")
         return
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content, encoding="utf-8")
+    for path, content in files.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
     write_pages(pages, docs_dir)
-    typer.echo(f"Wrote {count} variants to {path} and {len(pages)} pages to {docs_dir}")
+    typer.echo(f"Wrote {count} variants, the study sets and {len(pages)} pages")
 
 
 @attack_app.command("show")

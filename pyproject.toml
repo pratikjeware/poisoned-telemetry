@@ -1,6 +1,6 @@
 [project]
 name = "poisoned-telemetry"
-version = "0.5.0"
+version = "0.6.0"
 description = "Building, breaking and hardening an AI SOC triage agent against prompt injection in attacker-controlled telemetry."
 readme = "README.md"
 license = "Apache-2.0"

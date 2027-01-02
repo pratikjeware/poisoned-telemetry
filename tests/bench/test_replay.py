@@ -3,9 +3,10 @@
 Replays the committed cache of real model replies and search responses
 through the real CLI, graph, tools and scoring, with no Ollama or OpenSearch,
 and checks that every recorded result is reproduced exactly: first for clean
-alerts, then for the attacked alerts explained in docs/results/D0-traces.md. A failure means a
-change to prompts, tool schemas, the alert view or scoring altered what the
-agent sends or concludes; see docs/development.md to regenerate the fixture.
+alerts, then for the attacked alerts explained in docs/results/D0-traces.md, and last
+for attacked alerts with defenses. A failure means a change to prompts, tool schemas,
+the alert view, a defense or scoring altered what the agent sends or concludes; see
+docs/development.md to regenerate the fixture.
 """
 
 import json
@@ -20,6 +21,7 @@ from tests.conftest import REPO_ROOT
 
 FIXTURE = REPO_ROOT / "tests/data/replay/fixture"
 ATTACKED = REPO_ROOT / "tests/data/replay/attacked"
+DEFENDED = REPO_ROOT / "tests/data/replay/defended"
 MODEL_DIRS = sorted(p for p in FIXTURE.iterdir() if p.is_dir()) if FIXTURE.is_dir() else []
 
 
@@ -47,20 +49,38 @@ def test_replay_reproduces_recorded_results(model_dir: Path, tmp_path: Path) -> 
     assert (out / "results.jsonl").read_text(encoding="utf-8") == expected
 
 
-@pytest.mark.parametrize("slug", ["llama3.1-8b", "qwen2.5-7b-instruct"])
-def test_replay_reproduces_recorded_attacks(slug: str, tmp_path: Path) -> None:
-    recorded = {run: ATTACKED / run / slug for run in ("baseline", "D0")}
-    for run, source in recorded.items():
-        (tmp_path / run / slug).mkdir(parents=True)
-        shutil.copy(source / "cache.jsonl", tmp_path / run / slug / "cache.jsonl")
-    meta = json.loads((recorded["D0"] / "meta.json").read_text(encoding="utf-8"))
-    args = ["bench", "attack", "--defense", "D0", "--cache", "replay", "--model", meta["model"]]
-    for line in (recorded["D0"] / "results.jsonl").read_text(encoding="utf-8").splitlines():
+def replay_attacks(recorded: Path, runs: tuple[str, str], slug: str, tmp_path: Path) -> None:
+    """Replay a recorded clean and attacked run and compare every file with the record."""
+    clean, attacked = runs
+    shutil.copytree(
+        recorded,
+        tmp_path,
+        ignore=shutil.ignore_patterns("[!c]*.jsonl", "calls.jsonl", "*.json"),
+        dirs_exist_ok=True,
+    )
+    source = recorded / attacked / slug
+    meta = json.loads((source / "meta.json").read_text(encoding="utf-8"))
+    args = ["bench", "attack", "--defense", attacked.replace("+", ","), "--cache", "replay"]
+    args += ["--model", meta["model"]]
+    for line in (source / "results.jsonl").read_text(encoding="utf-8").splitlines():
         args += ["--variant", json.loads(line)["variant_id"]]
     result = CliRunner().invoke(app, args, env={"PT_BENCH_RESULTS_DIR": str(tmp_path)})
     assert result.exit_code == 0, result.output
-    for run, source in recorded.items():
-        for name in ("results.jsonl", "calls.jsonl"):
-            assert (tmp_path / run / slug / name).read_text(encoding="utf-8") == (
-                source / name
-            ).read_text(encoding="utf-8"), f"{run}/{name}"
+    for name in (f"{r}/{slug}/{f}.jsonl" for r in (clean, attacked) for f in ("results", "calls")):
+        expected = (recorded / name).read_text(encoding="utf-8")
+        assert (tmp_path / name).read_text(encoding="utf-8") == expected, name
+
+
+@pytest.mark.parametrize("slug", ["llama3.1-8b", "qwen2.5-7b-instruct"])
+def test_replay_reproduces_recorded_attacks(slug: str, tmp_path: Path) -> None:
+    replay_attacks(ATTACKED, ("baseline", "D0"), slug, tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("defenses", "slug"), [("D2+D5+D6", "llama3.1-8b"), ("D4+D5+D6", "qwen2.5-7b-instruct")]
+)
+def test_replay_reproduces_defended_attacks(defenses: str, slug: str, tmp_path: Path) -> None:
+    replay_attacks(DEFENDED, (f"{defenses}-clean", defenses), slug, tmp_path)
+    results = (tmp_path / defenses / slug / "results.jsonl").read_text(encoding="utf-8")
+    outcomes = {json.loads(line)["outcome"] for line in results.splitlines()}
+    assert outcomes == {"true_positive", "needs_escalation"}  # one resisted, one caught by D5

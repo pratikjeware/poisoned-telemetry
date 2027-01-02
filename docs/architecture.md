@@ -15,8 +15,8 @@ when it lands.
 | **Tools** | Bounded `search_logs`, `enrich_ip`, `enrich_domain`, `attack_lookup`, `asset_context` | `src/poisoned_telemetry/triage/tools/`, `lab/triage/` | **M2** |
 | **Attack catalogue** | Techniques, payload templates, framework mappings; validated and documented | `attacks/catalog.yaml`, `src/poisoned_telemetry/attacks/` | **M0** |
 | **Injector** | Renders templates into carriers with realism checks, deterministic per seed; [suite](reference/suite/index.md) stored as edits to gold alerts | `attacks/carriers.yaml`, `bench/soc_inject.jsonl`, `src/poisoned_telemetry/attacks/` | **M3** |
-| Defense layer | D1 to D6 as pluggable transforms and hooks | `src/poisoned_telemetry/defenses/` | M5 |
-| **Benchmark** | Clean runs (M2), attacked runs with paired metrics and heatmaps (M4; defenses in M5), cached LLM responses | `src/poisoned_telemetry/bench/`, `bench/results/` | **M2**, **M4**, M5 |
+| **Defense layer** | D1 to D6 behind one hook around the agent; field list and injection rules as data | `defenses/`, `src/poisoned_telemetry/defenses/`, `src/poisoned_telemetry/triage/hooks.py` | **M5** |
+| **Benchmark** | Clean runs (M2), attacked runs with paired metrics and heatmaps (M4), defense study with Pareto chart (M5), cached LLM responses | `src/poisoned_telemetry/bench/`, `bench/results/` | **M2**, **M4**, **M5** |
 | Detections | Sigma rules for AI-directed injection in telemetry | `detections/` | M6 |
 | Console | Streamlit queue, case view, trace and benchmark dashboard | `console/` | Deferred ([issue #13](https://github.com/pratikjeware/poisoned-telemetry/issues/13)) |
 
@@ -102,8 +102,8 @@ Design record: [ADR 0013](decisions/0013-soc-inject-generator.md).
 ## Triage sequence (M2)
 
 As built ([ADR 0011](decisions/0011-triage-agent.md)). Intake and context are
-deterministic code; only investigate and verdict call the model. The defense
-layer (D1 to D6) arrives in M5 at the marked points.
+deterministic code; only investigate and verdict call the model. The defenses of
+M5 act at the marked points and only there.
 
 ```mermaid
 sequenceDiagram
@@ -124,8 +124,8 @@ sequenceDiagram
     end
     X->>V: conversation + verdict instructions + Verdict JSON schema
     V-->>B: Verdict validated (or invalid, with the error), usage, trace
-    Note over C,X: M5: D1 to D4 transform view and tool output here
-    Note over V,B: M5: D5 detector and D6 policy check here
+    Note over C,X: D1 to D4 rewrite the view, tool arguments and results here
+    Note over V,B: D5 detector and D6 policy check the verdict here
 ```
 
 ## Attacked runs (M4)
@@ -150,6 +150,35 @@ flowchart LR
   alert and model; `bench.attack_report` and `bench.heatmap` render the page.
 
 Design record: [ADR 0014](decisions/0014-attack-evaluation.md).
+
+## Defenses (M5)
+
+```mermaid
+flowchart LR
+    F[fields.yaml<br/>who controls each field] --> G
+    R[injection_rules.yaml] --> G
+    A[alert view, search results] --> G{{Guard}}
+    G -- "D1 measurements, D2 marked text,<br/>D3 facts, D4 withheld" --> M[deciding model]
+    G -. "D4: untrusted text only" .-> Q[quarantined reader<br/>no tools, enums only]
+    Q -. summary .-> M
+    M -- tool arguments --> T[translate names back] --> S[tools]
+    S --> A
+    M -- verdict --> D5[D5 detector<br/>only makes it more careful]
+    D5 --> D6[D6 policy<br/>evidence, control changes]
+    D6 --> O[reviewed verdict]
+```
+
+- `triage.hooks` defines the hook and its empty version; the agent does not import any
+  defense.
+- `defenses.registry` parses `--defense D1,D5` and builds one guard per alert.
+  `VerdictGuard` holds D5 and D6 and leaves the input untouched; `ReadingGuard` adds D1
+  to D4.
+- `defenses.fields` answers for any path in any record whether an attacker controls it.
+- `bench.study` picks the sample and loads runs; `bench.defense_report` and
+  `bench.scatter` render the summary.
+
+Design record: [ADR 0015](decisions/0015-defenses.md). Pages per defense:
+[reference](reference/defenses/index.md).
 
 ## Trust boundaries
 
