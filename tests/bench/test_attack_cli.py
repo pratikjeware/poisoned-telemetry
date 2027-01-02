@@ -7,7 +7,7 @@ from typer.testing import CliRunner
 
 from poisoned_telemetry.attacks.overlay import OverlaySearch
 from poisoned_telemetry.attacks.suite import Variant, read_variants
-from poisoned_telemetry.bench import cli as bench_cli
+from poisoned_telemetry.bench import jobs as bench_jobs
 from poisoned_telemetry.bench.study import ADAPTIVE_SETS, STUDY_SETS
 from poisoned_telemetry.cli import app
 from poisoned_telemetry.config import Settings
@@ -65,7 +65,7 @@ def test_attack_and_report(
     tmp_path: Path, variant: Variant, env: dict[str, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     views: list[Any] = []
-    monkeypatch.setattr(bench_cli, "build_agent", _builder(variant.alert_id, views))
+    monkeypatch.setattr(bench_jobs, "build_agent", _builder(variant.alert_id, views))
     ran = runner.invoke(app, ["bench", "attack", "--cache", "off"], env=env)
     assert ran.exit_code == 0, ran.output
     assert "m1: 1/1 attacked alerts closed as false positives" in ran.stdout
@@ -129,7 +129,7 @@ def study_env(
     tmp_path: Path, variant: Variant, env: dict[str, str], monkeypatch: pytest.MonkeyPatch
 ) -> dict[str, str]:
     """Settings of a one-variant study whose agent closes every attacked alert."""
-    monkeypatch.setattr(bench_cli, "build_agent", _builder(variant.alert_id, []))
+    monkeypatch.setattr(bench_jobs, "build_agent", _builder(variant.alert_id, []))
     return _study_env(tmp_path, env, variant)
 
 

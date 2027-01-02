@@ -1,6 +1,6 @@
 """The triage workflow as a LangGraph state graph.
 
-``intake -> context -> investigate (loop) -> verdict`` (README section 3):
+``intake -> context -> investigate (loop) -> verdict`` (project plan section 3):
 
 1. **intake** builds the bounded alert view (:mod:`~.view`).
 2. **context** runs fixed lookups without the model: ``asset_context`` for the

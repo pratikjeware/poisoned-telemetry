@@ -49,8 +49,8 @@ jobs:
         run: make defense-check
       - name: Sigma rules pass their test events and measurements are current
         run: make detection-check
-      - name: Results page matches committed benchmark results
-        run: make results-check
+      - name: Every recorded benchmark run is repeated exactly and the result pages match
+        run: make bench
 
   security:
     name: Security scans

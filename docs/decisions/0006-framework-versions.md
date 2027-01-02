@@ -28,7 +28,7 @@ defenses via log injection. Checking the sources on 2026-12-05 found:
   edition is explicit in every mapping.
 - Change the M6 plan: map Sigma rules to T1685.007 and detection strategy
   DET0943 instead of proposing a new technique; contribute any gaps upstream.
-  README section 9 (M6) is updated in the same change.
+  project plan section 9 (M6) is updated in the same change.
 
 ## Consequences
 

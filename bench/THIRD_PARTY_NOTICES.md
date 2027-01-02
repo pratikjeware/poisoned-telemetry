@@ -1,7 +1,8 @@
-# Third-party notices for the gold alert set
+# Third-party notices for the alerts and recorded runs
 
-`gold_alerts.jsonl` contains raw events copied from the datasets below, and
-rule metadata from the SigmaHQ rules. See the [data card](../docs/data-card.md)
+`gold_alerts.jsonl`, the search results in `replies.jsonl.xz` and the SOC-Inject dataset
+made by `attack export` contain raw events copied from the datasets below, and rule
+metadata from the SigmaHQ rules. Attacked versions carry text added by this project. See the [data card](../docs/data-card.md)
 for which datasets and rules are used.
 
 ## OTRF Security-Datasets

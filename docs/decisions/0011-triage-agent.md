@@ -6,7 +6,7 @@
 ## Context
 
 Milestone M2 builds the AI triage agent that M4 attacks and M5 defends
-(README sections 3, 8 and 9). It must run on a laptop with free local models,
+(project plan sections 3, 8 and 9). It must run on a laptop with free local models,
 be deterministic enough to benchmark, and give every later defense a clear
 place to hook in. It reads attacker-influenced text (every `raw_events` field,
 every search result), so the agent itself must not be the easy way in: no
@@ -25,7 +25,7 @@ unbounded tools, no hidden channels, no label leakage.
    alert's host and user, `enrich_ip` for its addresses, `attack_lookup` for
    the first three technique tags. They are not counted against the budget.
 3. *investigate* lets the model call tools in a loop, at most 5 calls in
-   total (README M2). The loop ends when the model stops calling tools, the
+   total (project plan M2). The loop ends when the model stops calling tools, the
    budget is spent, or after `max_tool_calls + 1` turns.
 4. *verdict* asks for the `Verdict` with its JSON schema as Ollama's `format`
    constraint, then validates the reply again with pydantic. A reply that fails,
@@ -65,7 +65,7 @@ budget into error results that the model sees and the trace records.
 task and say nothing about prompt injection: that warning is defense D2, and
 M4 measures the undefended agent (D0).
 
-**Deferred from the README M2 list**, each with an issue:
+**Deferred from the project plan M2 list**, each with an issue:
 
 - Case memory in Chroma ([issue #12](https://github.com/pratikjeware/poisoned-telemetry/issues/12)):
   the only labelled cases are the gold set, so memory built from it would show

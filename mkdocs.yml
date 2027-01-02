@@ -62,6 +62,7 @@ nav:
       - Threat model: threat-model.md
       - Research survey: research/survey.md
       - Evaluation plan: evaluation.md
+      - Project plan: project-plan.md
   - Results:
       - Baseline triage (M2): results/baseline.md
       - Attack results (M4): results/D0.md
@@ -98,6 +99,9 @@ nav:
   - Detections:
       - Sigma rules: reference/detections/index.md
       - Measurements: reference/detections/measurements.md
+  - Talk:
+      - Blog post (draft): talk/blog-post.md
+      - Talk proposal (draft): talk/cfp.md
   - Development: development.md
   - Decisions:
       - decisions/index.md
@@ -117,6 +121,8 @@ nav:
       - 0014 Attack evaluation: decisions/0014-attack-evaluation.md
       - 0015 Defenses: decisions/0015-defenses.md
       - 0016 Sigma rules for AI-directed text: decisions/0016-sigma-rules.md
+      - 0017 Recorded replies: decisions/0017-recorded-replies.md
+      - 0018 README and dataset: decisions/0018-readme-and-dataset.md
   - Milestones:
       - M0 Research and design: milestones/M0.md
       - M1 Lab telemetry and gold alerts: milestones/M1.md
@@ -125,3 +131,4 @@ nav:
       - M4 Baseline attack evaluation: milestones/M4.md
       - M5 Defenses and ablations: milestones/M5.md
       - M6 Detection rules: milestones/M6.md
+      - M7 Docs, release, talk: milestones/M7.md

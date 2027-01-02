@@ -37,7 +37,7 @@ from poisoned_telemetry.triage.tools.base import Tool, ToolResult
 
 
 class DefenseId(StrEnum):
-    """The defenses of README section 8."""
+    """The defenses of project plan section 8."""
 
     D1 = "D1"
     D2 = "D2"

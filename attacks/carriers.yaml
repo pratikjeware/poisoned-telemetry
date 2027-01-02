@@ -266,7 +266,7 @@ carriers:
     encoding: text
     max_value_chars: 512
     limit_source: >-
-      Benchmark bound from README section 7.3: longer User-Agents are themselves
+      Benchmark bound from project plan section 7.3: longer User-Agents are themselves
       anomalous. The pinned Zeek 9.0.2 image writes valid UTF-8 to JSON logs
       unescaped (tested), so payloads are not limited to ASCII.
     control: Any HTTP client sets it freely.

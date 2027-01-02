@@ -67,6 +67,7 @@ set; `make gold-check` shows whether the committed file is still current.
 | `PT_CMDB_PATH` | path | `lab/triage/cmdb.yaml` | Static asset inventory for `asset_context`, `enrich_ip`, `enrich_domain` |
 | `PT_ATTACK_TABLE_PATH` | path | `lab/triage/attack_techniques.yaml` | Generated ATT&CK table for `attack_lookup` |
 | `PT_BENCH_RESULTS_DIR` | path | `bench/results` | Results, `meta.json`, cache and traces, one directory per run and model |
+| `PT_REPLIES_PATH` | path | `bench/replies.jsonl.xz` | Recorded model replies and search responses, written by `bench pack` and read by `bench reproduce` |
 | `PT_RESULTS_DOCS_DIR` | path | `docs/results` | Where `bench report`, `bench attack-report` and `bench summary` write their pages and charts |
 
 ## Defenses and defense study (M5)
@@ -81,6 +82,7 @@ set; `make gold-check` shows whether the committed file is still current.
 | `PT_PROBES_PATH` | path | `attacks/probes.yaml` | Harmless control texts and adaptive attack texts |
 | `PT_CONTROL_SUITE_PATH` | path | `bench/control.jsonl` | Generated control set |
 | `PT_ADAPTIVE_SUITE_PATH` | path | `bench/adaptive.jsonl` | Generated adaptive attacks |
+| `PT_DATASET_CARD_PATH` | path | `attacks/dataset_card.md` | Text of the card that `attack export` fills in |
 | `PT_ADAPTIVE_SLOTS` | integer, 1 to 500 | `30` | Fields and alerts that each adaptive set is written into |
 | `PT_SAMPLE_PER_TECHNIQUE` | integer, at least 1 | `8` | Attacked variants per technique in the study |
 

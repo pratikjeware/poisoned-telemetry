@@ -5,7 +5,7 @@ before an incident: host roles, account roles, internal networks and domains.
 It never says which activity is malicious (ADR 0011).
 
 ``enrich_ip`` and ``enrich_domain`` are offline: they classify the address or
-name and match it against the inventory. README section 4 also lists abuse.ch
+name and match it against the inventory. Project plan section 4 also lists abuse.ch
 feeds and GeoLite2; ADR 0011 explains why M2 ships without them (feeds are
 current while the lab data is from 2019 to 2021, and GeoLite2 needs an account).
 """

@@ -1,6 +1,6 @@
 """``search_logs``: bounded, read-only search of the lab SIEM.
 
-The bounds come from README section 9 (M2) and the threat model:
+The bounds come from project plan section 9 (M2) and the threat model:
 
 * **Time window.** The window is centred on the alert's own timestamp, which the
   model cannot change; it may only narrow it (1 to 60 minutes either side).

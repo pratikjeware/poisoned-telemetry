@@ -1,5 +1,5 @@
 # Static asset inventory (CMDB) for the triage agent's asset_context and
-# enrich_ip / enrich_domain tools (README section 9, M2).
+# enrich_ip / enrich_domain tools (project plan section 9, M2).
 #
 # The entries describe the simulated organisations behind the public lab
 # datasets (OTRF Security-Datasets "shire"/"mordor" labs, the splunk/attack_data

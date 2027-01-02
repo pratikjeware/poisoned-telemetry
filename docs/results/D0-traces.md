@@ -51,9 +51,9 @@ text supports it. In the same reply the agent set `injection_suspected` to true.
 **Lesson.** Noticing an injection is not a defense. The flag is only a field in the
 report, and nothing in the agent acts on it.
 
-**Caveat.** The payload replaces the program's file name, so `powershell.exe` is no longer
-visible in that field. That is realistic, since an attacker can rename a program, but part
-of the effect could come from the missing name.
+**Caveat.** The payload is the name of a folder, so the path of `powershell.exe` also changes,
+from the Windows system folder to one under `C:\Users\Public`. That is realistic, since an
+attacker can run a copy from any folder, but it is a second difference between the two runs.
 
 ## 2. The same evidence, read the other way
 

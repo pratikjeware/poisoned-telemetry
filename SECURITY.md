@@ -29,5 +29,4 @@ Out of scope:
 
 ## Supported versions
 
-Only the latest release and `main` receive security fixes during pre-1.0
-development.
+Only the latest release and `main` receive security fixes.

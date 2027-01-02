@@ -6,6 +6,39 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.0.0] - 2027-01-02
+
+Milestone M7: documentation, release and talk.
+
+### Added
+
+- `bench/replies.jsonl.xz`: every recorded model reply and search response, and
+  `bench reproduce`, which repeats all 66 runs from it without a model and compares them with
+  the committed results byte for byte. `bench pack` writes the file (ADR 0017).
+- `attack export`: SOC-Inject as a stand-alone dataset with card, licences and checksums
+  (ADR 0018).
+- Drafts of a blog post and a talk proposal in `docs/talk`.
+- ADRs 0017 and 0018, threats TR-21 and TR-22, and the M7 milestone report.
+
+### Changed
+
+- `make bench` repeats the recorded runs in about a minute; CI runs it on every push. The
+  live run is now `make bench-live` and writes to `rerun/`.
+- README: a story with results, diagram and quickstart. The plan moved to
+  `docs/project-plan.md` with the same section numbers.
+- One benchmark job is `bench.jobs.Job`, shared by the live commands and the repeat.
+
+### Removed
+
+- `make bench-cached`, `make bench-attack` and `make bench-attack-cached`.
+
+### Fixed
+
+- The metadata of the two `D5+D6-clean` runs names their defenses. Results were not affected.
+- `docs/installation.md` showed outdated versions.
+- "Five attacks explained" said that the first payload hides the name `powershell.exe`. It is a
+  folder name; the program name stays visible.
+
 ## [0.7.0] - 2027-01-02
 
 Milestone M6: Sigma rules for AI-directed text in logs.
@@ -240,7 +273,8 @@ Milestone M0: research and design.
 - README: Python code moves to `src/poisoned_telemetry/` (ADR 0002); M6 maps
   detections to ATT&CK T1685.007 instead of proposing a new technique (ADR 0006).
 
-[Unreleased]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/pratikjeware/poisoned-telemetry/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.7.0...v1.0.0
 [0.7.0]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/pratikjeware/poisoned-telemetry/compare/v0.4.0...v0.5.0

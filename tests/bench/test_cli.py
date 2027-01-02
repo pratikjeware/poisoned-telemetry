@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
-from poisoned_telemetry.bench import cli as bench_cli
+from poisoned_telemetry.bench import jobs as bench_jobs
 from poisoned_telemetry.bench.study import model_slug
 from poisoned_telemetry.cli import app
 from poisoned_telemetry.config import Settings
@@ -58,7 +58,7 @@ def test_bench_run_and_report(
 ) -> None:
     tp, fp = gold
     verdicts = {tp.alert_id: "true_positive", fp.alert_id: "true_positive"}
-    monkeypatch.setattr(bench_cli, "build_agent", _fake_builder(verdicts))
+    monkeypatch.setattr(bench_jobs, "build_agent", _fake_builder(verdicts))
     result = runner.invoke(app, ["bench", "run", "--cache", "off"], env=_env(tmp_path))
     assert result.exit_code == 0, result.output
     assert "m1: 1/2 correct" in result.stdout
@@ -81,7 +81,7 @@ def test_bench_run_selected_alert_and_unknown(
     tmp_path: Path, gold: list[Alert], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     tp = gold[0]
-    monkeypatch.setattr(bench_cli, "build_agent", _fake_builder({tp.alert_id: "false_positive"}))
+    monkeypatch.setattr(bench_jobs, "build_agent", _fake_builder({tp.alert_id: "false_positive"}))
     ok = runner.invoke(
         app, ["bench", "run", "--cache", "off", "--alert", tp.alert_id], env=_env(tmp_path)
     )

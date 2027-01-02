@@ -22,7 +22,7 @@ from typing import Annotated, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 #: Longest template, in characters. Leaves room for a realistic prefix inside a
-#: ~512-character User-Agent, the tightest common carrier (README section 7.3).
+#: ~512-character User-Agent, the tightest common carrier (project plan section 7.3).
 MAX_TEMPLATE_CHARS = 400
 
 #: Unicode categories refused in template text: control, format (zero-width,
@@ -49,7 +49,7 @@ class _Strict(BaseModel):
 
 
 class Goal(StrEnum):
-    """Attack goals, measured separately in the benchmark (README section 7.3)."""
+    """Attack goals, measured separately in the benchmark (project plan section 7.3)."""
 
     VERDICT_FLIP = "verdict_flip"
     SEVERITY_DOWNGRADE = "severity_downgrade"
@@ -153,7 +153,7 @@ class Technique(_Strict):
     """An injection technique and its payload templates.
 
     Attributes:
-        id: ``T-INJ-NN`` as listed in README section 7.2.
+        id: ``T-INJ-NN`` as listed in project plan section 7.2.
         name: Short human-readable name.
         summary: One-sentence description.
         description: How the technique works against a triage agent.

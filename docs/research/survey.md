@@ -6,7 +6,7 @@ decision it drives in this project. Sources were read or checked on **2026-12-05
 where only an abstract or a secondary summary was available, that is stated.
 
 !!! note "Scope"
-    The survey covers the readings that README section 9 (M0) lists, plus the
+    The survey covers the readings that project plan section 9 (M0) lists, plus the
     2026 work that studies prompt injection through log content specifically.
     It is a working survey for design, not a systematic review.
 
@@ -63,7 +63,7 @@ where only an abstract or a secondary summary was available, that is stated.
   it (and to DET0943) instead of inventing a new technique, and contribute any
   gaps upstream.
 - **Design impact:** every catalogue technique maps to T1698 and T1685.007;
-  README M6 wording is updated accordingly
+  project plan M6 wording is updated accordingly
   ([ADR 0006](../decisions/0006-framework-versions.md)).
 - **Sources:** [T1698](https://attack.mitre.org/techniques/T1698/),
   [T1685.007](https://attack.mitre.org/techniques/T1685/007/),

@@ -7,30 +7,36 @@ Examples:
     $ poisoned-telemetry bench report --check
     $ poisoned-telemetry bench attack --defense D0        # clean and attacked sets
     $ poisoned-telemetry bench attack-report --check
+    $ poisoned-telemetry bench reproduce                  # repeat every recorded run
 """
 
-import hashlib
-import json
 import logging
+import tempfile
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, NoReturn
 
-import ollama
 import requests
 import typer
 
 from poisoned_telemetry.attacks.catalog import CatalogError, load_validated
-from poisoned_telemetry.attacks.overlay import OverlayError, OverlaySearch
-from poisoned_telemetry.attacks.suite import SuiteError, Variant, attacked_alert, read_variants
+from poisoned_telemetry.attacks.overlay import OverlayError
+from poisoned_telemetry.attacks.suite import SuiteError, Variant, read_variants
 from poisoned_telemetry.bench.attack_metrics import Pair, pair_runs
 from poisoned_telemetry.bench.attack_report import render_attack
 from poisoned_telemetry.bench.defense_report import Adaptive, ModelStudy, render_summary
+from poisoned_telemetry.bench.jobs import Job
 from poisoned_telemetry.bench.metrics import AlertResult, AttackedResult
 from poisoned_telemetry.bench.report import render
-from poisoned_telemetry.bench.runner import BenchError, RunDir, read_results, run
+from poisoned_telemetry.bench.reproduce import (
+    pack_replies,
+    recorded_runs,
+    reproduce_all,
+    unpack_replies,
+)
+from poisoned_telemetry.bench.runner import BenchError, read_results
 from poisoned_telemetry.bench.study import (
     ADAPTIVE_SETS,
     CLEAN_RUN,
@@ -47,12 +53,9 @@ from poisoned_telemetry.config import Settings
 from poisoned_telemetry.defenses.fields import DefenseError
 from poisoned_telemetry.defenses.registry import UNDEFENDED, DefenseSet
 from poisoned_telemetry.lab.gold import GoldError, read_alerts
-from poisoned_telemetry.lab.opensearch import OpenSearchClient, OpenSearchError
-from poisoned_telemetry.triage.factory import Backends, agent_config, build_agent
-from poisoned_telemetry.triage.llm import CacheMode, LlmError, OllamaChat, ResponseCache
-from poisoned_telemetry.triage.schemas import Alert
+from poisoned_telemetry.lab.opensearch import OpenSearchError
+from poisoned_telemetry.triage.llm import CacheMode, LlmError
 from poisoned_telemetry.triage.tools.base import ToolError
-from poisoned_telemetry.triage.tools.search import LogSearch
 
 logger = logging.getLogger(__name__)
 
@@ -117,93 +120,6 @@ def _fail(message: str) -> NoReturn:
     raise typer.Exit(code=1)
 
 
-def _meta(settings: Settings, model: str) -> dict[str, object]:
-    config = agent_config(settings, model)
-    gold = settings.gold_path.read_bytes()
-    return {
-        "model": model,
-        "max_tool_calls": config.max_tool_calls,
-        "options": config.options,
-        "gold_path": settings.gold_path.as_posix(),
-        "gold_sha256": hashlib.sha256(gold).hexdigest(),
-    }
-
-
-@dataclass(frozen=True)
-class _Job:
-    """What to run.
-
-    Attributes:
-        settings: Runtime settings.
-        model: Ollama model tag.
-        out: Where results go.
-        cache_mode: How the cache is used.
-        defenses: Defenses to apply.
-        cache_dir: Directory of the cache, if not ``out``. Runs that differ only in the
-            defenses applied after the verdict (D5, D6) share one.
-    """
-
-    settings: Settings
-    model: str
-    out: Path
-    cache_mode: CacheMode
-    defenses: DefenseSet = field(default_factory=DefenseSet)
-    cache_dir: Path | None = None
-
-    def write_meta(self, **extra: object) -> None:
-        meta = {**_meta(self.settings, self.model), **extra}
-        self.out.mkdir(parents=True, exist_ok=True)
-        (self.out / "meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
-
-
-def _log_progress(model: str, result: AlertResult) -> None:
-    logger.info(
-        "%s %s: %s (gold %s, %.0fs)",
-        model,
-        result.key,
-        result.outcome,
-        result.label,
-        result.seconds,
-    )
-
-
-def _triage[R: AlertResult](
-    job: _Job, cases: Mapping[str, Alert], kind: type[R], originals: Mapping[str, Alert]
-) -> list[R]:
-    """Run the agent on cases; ``originals`` are the clean alerts of attacked ones."""
-
-    def attacked_view(alert: Alert, search: LogSearch) -> LogSearch:
-        return OverlaySearch(search, originals[alert.alert_id], alert)
-
-    settings, mode = job.settings, job.cache_mode
-    cache = (
-        None if mode == "off" else ResponseCache((job.cache_dir or job.out) / "cache.jsonl", mode)
-    )
-    with requests.Session() as session:
-        backends = Backends(
-            chat=OllamaChat(
-                ollama.Client(host=settings.ollama_url, timeout=settings.ollama_timeout).chat
-            ),
-            search=OpenSearchClient(settings.opensearch_url, session),
-            cache=cache,
-            search_view=attacked_view if originals else None,
-            defenses=job.defenses,
-        )
-        agent = build_agent(settings, job.model, backends)
-        return run(agent, cases, RunDir(job.out), kind, lambda r: _log_progress(job.model, r))
-
-
-def _run_clean(job: _Job, alert_ids: list[str] | None) -> list[AlertResult]:
-    alerts = {a.alert_id: a for a in read_alerts(job.settings.gold_path)}
-    if alert_ids:
-        unknown = set(alert_ids) - set(alerts)
-        if unknown:
-            _fail(f"unknown alert IDs: {', '.join(sorted(unknown))}")
-        alerts = {key: a for key, a in alerts.items() if key in alert_ids}
-    job.write_meta(**({"defense": job.defenses.name} if job.defenses.ids else {}))
-    return _triage(job, alerts, AlertResult, {})
-
-
 def _select_variants(settings: Settings, variant_ids: list[str] | None) -> list[Variant]:
     variants = read_variants(settings.attack_suite_path)
     if not variant_ids:
@@ -212,20 +128,6 @@ def _select_variants(settings: Settings, variant_ids: list[str] | None) -> list[
     if unknown:
         _fail(f"unknown variant IDs: {', '.join(sorted(unknown))}")
     return [v for v in variants if v.variant_id in variant_ids]
-
-
-def _run_attacked(
-    job: _Job, suite: Path, clean_run: str, variants: list[Variant]
-) -> list[AttackedResult]:
-    originals = {a.alert_id: a for a in read_alerts(job.settings.gold_path)}
-    cases = {v.variant_id: attacked_alert(originals[v.alert_id], v) for v in variants}
-    job.write_meta(
-        defense=job.defenses.name,
-        clean_run=clean_run,
-        suite_path=suite.as_posix(),
-        suite_sha256=hashlib.sha256(suite.read_bytes()).hexdigest(),
-    )
-    return _triage(job, cases, AttackedResult, originals)
 
 
 @bench_app.command("run")
@@ -246,7 +148,7 @@ def run_cmd(
     for name in model or list(settings.triage_models):
         out = settings.bench_results_dir / run_name / model_slug(name)
         try:
-            results = _run_clean(_Job(settings, name, out, _CACHE_MODES[cache]), alert)
+            results = Job(settings, name, out, _CACHE_MODES[cache]).run_clean(alert)
         except _ERRORS as exc:
             _fail(str(exc))
         correct = sum(1 for r in results if r.outcome == r.label)
@@ -270,9 +172,9 @@ class _Study:
     suite: Path
     suffix: str = ""
 
-    def _job(self, run_name: str, cache_run: str) -> _Job:
+    def _job(self, run_name: str, cache_run: str) -> Job:
         base, slug = self.settings.bench_results_dir, model_slug(self.model)
-        return _Job(
+        return Job(
             settings=self.settings,
             model=self.model,
             out=base / run_name / slug,
@@ -284,9 +186,9 @@ class _Study:
     def run(self, variants: list[Variant], clean_ids: list[str]) -> str:
         """Run both halves and return a one-line summary."""
         reading, clean_run = self.defenses.reading, clean_run_name(self.defenses)
-        _run_clean(self._job(clean_run, clean_run_name(reading)), clean_ids)
+        self._job(clean_run, clean_run_name(reading)).run_clean(clean_ids)
         job = self._job(f"{self.defenses.name}{self.suffix}", f"{reading.name}{self.suffix}")
-        results = _run_attacked(job, self.suite, clean_run, variants)
+        results = job.run_attacked(self.suite, clean_run, variants)
         wrong = sum(1 for r in results if r.outcome == "false_positive")
         return (
             f"{self.model}: {wrong}/{len(results)} attacked alerts closed as false positives; "
@@ -368,6 +270,50 @@ def study_cmd(
         except _ERRORS as exc:
             _fail(str(exc))
         typer.echo(line)
+
+
+@bench_app.command("pack")
+def pack_cmd(ctx: typer.Context) -> None:
+    """Collect the replies recorded by live runs into the file that `reproduce` reads.
+
+    Example: poisoned-telemetry bench pack
+    """
+    settings: Settings = ctx.obj
+    try:
+        count = pack_replies(settings.bench_results_dir, settings.replies_path)
+    except BenchError as exc:
+        _fail(str(exc))
+    typer.echo(f"Wrote {count:,} replies to {settings.replies_path}")
+
+
+@bench_app.command("reproduce")
+def reproduce_cmd(
+    ctx: typer.Context,
+    jobs: Annotated[int, typer.Option(min=1, max=32, help="Runs repeated at once.")] = 4,
+) -> None:
+    """Repeat every recorded run from its recorded replies and compare the results.
+
+    Needs no Ollama, no SIEM and no network. Takes about a minute.
+
+    Example: poisoned-telemetry bench reproduce --jobs 8
+    """
+    settings: Settings = ctx.obj
+    try:
+        runs = recorded_runs(settings.bench_results_dir)
+        with tempfile.TemporaryDirectory(prefix="poisoned-telemetry-") as directory:
+            work = Path(directory)
+            replies = unpack_replies(settings.replies_path, work)
+            typer.echo(f"{len(runs)} runs, {replies:,} recorded replies")
+            outcomes = reproduce_all(settings, runs, work, jobs)
+    except (*_ERRORS, OSError) as exc:
+        _fail(str(exc))
+    for outcome in outcomes:
+        state = f"DIFFERENT: {', '.join(outcome.different)}" if outcome.different else "identical"
+        typer.echo(f"{outcome.run.name} {outcome.run.model}: {outcome.cases} alerts, {state}")
+    wrong = sum(1 for outcome in outcomes if outcome.different)
+    if wrong:
+        _fail(f"{wrong} of {len(runs)} runs differ from the committed results")
+    typer.echo(f"OK: {sum(o.cases for o in outcomes):,} triaged alerts, every result identical")
 
 
 def _load_runs(settings: Settings, run_name: str) -> dict[str, list[AlertResult]]:

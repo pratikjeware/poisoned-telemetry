@@ -1,4 +1,4 @@
-"""Prompt templates of the triage agent (baseline D0, README section 8).
+"""Prompt templates of the triage agent (baseline D0, project plan section 8).
 
 The baseline prompts describe the task and nothing else: they do not warn
 the model about prompt injection, because that warning is defense D2

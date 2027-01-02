@@ -6,7 +6,7 @@
 ## Context
 
 The benchmark needs 300+ alerts labelled true positive (TP) or false positive
-(FP), roughly half each (README section 9, M1). Public attack datasets record a
+(FP), roughly half each (project plan section 9, M1). Public attack datasets record a
 simulated attack plus whatever else the lab machines did at the time, so a rule
 that fires in an attack dataset is not automatically a TP. Labelling 300 alerts
 purely by hand is slow and hard to reproduce; labelling by "the rule fired in

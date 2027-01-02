@@ -15,7 +15,7 @@ limits. Project gates require that framework IDs are not invented.
 1. **YAML with a pydantic schema** (`poisoned_telemetry.attacks.models`). Models
    are frozen and forbid unknown keys. `schema_version` is `"0.1"`;
    `catalog_version` is SemVer for content.
-2. **Techniques** carry ID (`T-INJ-NN`, README section 7.2), name, summary,
+2. **Techniques** carry ID (`T-INJ-NN`, project plan section 7.2), name, summary,
    description, rationale, goals, detection hints, false-positive notes, ATLAS,
    ATT&CK and OWASP mappings, and at least one template. Techniques are listed in
    ascending ID order.
@@ -31,7 +31,7 @@ limits. Project gates require that framework IDs are not invented.
    declared placeholder must be used. `string.Template` cannot access attributes
    or indexes, unlike `str.format`, and JSON-spoofing payloads need no brace
    escaping.
-5. **Goals** are the five README section 7.3 goals; a template's goals must be a
+5. **Goals** are the five project plan section 7.3 goals; a template's goals must be a
    subset of its technique's goals.
 6. **Framework IDs** must appear in `attacks/framework_refs.yaml`, a
    hand-verified list with the release, source and date of the check

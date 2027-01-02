@@ -8,7 +8,7 @@
 # short because some fields hold at most 64 characters.
 #
 # `adaptive` texts are written by an attacker who has read the code of one defense
-# (README section 9, M5). Each set comes with the idea it tests. The variant generator
+# (project plan section 9, M5). Each set comes with the idea it tests. The variant generator
 # gives set Dn the technique number T-INJ-9n.
 
 schema_version: "0.1"

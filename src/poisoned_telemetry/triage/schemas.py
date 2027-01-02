@@ -1,7 +1,7 @@
 """Schemas exchanged between the lab, the triage agent and the benchmark.
 
-The :class:`Alert` and :class:`Verdict` follow README section 6. Two additions: ``event_count``
-(how many events the alert aggregates; ``raw_events`` holds at most the first
+The :class:`Alert` and :class:`Verdict` follow project plan section 6, with two additions:
+``event_count`` (how many events the alert aggregates; ``raw_events`` holds at most the first
 few) and a richer ``ground_truth`` that records how the label was decided.
 
 The :class:`Verdict` is the triage agent's structured output. Its JSON schema

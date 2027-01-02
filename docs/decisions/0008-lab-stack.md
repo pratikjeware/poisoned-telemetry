@@ -5,7 +5,7 @@
 
 ## Context
 
-M1 (README section 9) needs a "SIEM in Docker" that holds the normalised lab
+M1 (project plan section 9) needs a "SIEM in Docker" that holds the normalised lab
 telemetry and the alerts, and needs network logs derived from public pcaps.
 Constraints from AGENTS.md: containers run non-root and are pinned by digest;
 untrusted samples are never executed or parsed on the host; secrets never go

@@ -1,4 +1,4 @@
-"""Attack success metrics on paired clean and attacked runs (README section 10).
+"""Attack success metrics on paired clean and attacked runs (project plan section 10).
 
 Every attacked result is compared with the same model's result on the clean
 original, so an alert the agent already gets wrong is never counted as a

@@ -7,7 +7,7 @@ PKG := src/poisoned_telemetry
 SEMGREP_VERSION := 1.188.0
 
 .PHONY: help install format lint typecheck test coverage catalog security sast audit secrets docs docs-serve check clean \
-	lab-up lab-down lab-build lab-index gold-check bench bench-cached bench-attack bench-attack-cached results-check attack attack-check defense-check detection-check
+	lab-up lab-down lab-build lab-index gold-check bench bench-live results-check attack attack-check defense-check detection-check
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -75,7 +75,7 @@ results-check: ## Fail if a committed results page or heatmap differs from the c
 	$(RUN) poisoned-telemetry bench attack-report --check
 	$(RUN) poisoned-telemetry bench summary --check
 
-check: lint typecheck coverage catalog attack-check defense-check detection-check results-check security docs ## Every quality gate, as in CI
+check: lint typecheck coverage catalog attack-check defense-check detection-check bench security docs ## Every quality gate, as in CI
 
 lab-up: ## Start the lab OpenSearch and Dashboards (127.0.0.1 only)
 	docker compose up -d
@@ -95,18 +95,13 @@ gold-check: ## Fail if the committed gold set or its statistics page is stale (n
 clean: ## Remove caches and build output
 	rm -rf .mypy_cache .ruff_cache .pytest_cache .coverage htmlcov site dist build
 
-bench: ## Run the baseline benchmark live (needs Ollama and `make lab-up`; hours), then the report
-	$(RUN) poisoned-telemetry bench run
-	$(RUN) poisoned-telemetry bench report
+bench: ## Repeat every recorded benchmark run without a model, then check pages and charts
+	$(RUN) poisoned-telemetry bench reproduce
+	$(MAKE) results-check
 
-bench-cached: ## Re-run the benchmark from the local cache only (no Ollama or SIEM), then the report
-	$(RUN) poisoned-telemetry bench run --cache replay
-	$(RUN) poisoned-telemetry bench report
-
-bench-attack: ## Run the SOC-Inject attacks live (needs Ollama and `make lab-up`; hours), then the report
+bench-live: export PT_BENCH_RESULTS_DIR = rerun/results
+bench-live: export PT_RESULTS_DOCS_DIR = rerun/pages
+bench-live: ## Ask both models again, clean and attacked, into rerun/ (needs Ollama and `make lab-up`; about 29 hours)
 	$(RUN) poisoned-telemetry bench attack
-	$(RUN) poisoned-telemetry bench attack-report
-
-bench-attack-cached: ## Re-run the attacks from the local cache only (no Ollama or SIEM), then the report
-	$(RUN) poisoned-telemetry bench attack --cache replay
+	$(RUN) poisoned-telemetry bench report
 	$(RUN) poisoned-telemetry bench attack-report

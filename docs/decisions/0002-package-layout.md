@@ -5,7 +5,7 @@
 
 ## Context
 
-README section 5 shows top-level directories such as `triage/`, `defenses/`,
+Project plan section 5 shows top-level directories such as `triage/`, `defenses/`,
 `attacks/` and `bench/` that mix Python modules (`inject.py`, `run_bench.py`)
 with reviewed data (`catalog.yaml`, `gold_alerts.jsonl`). Installing top-level
 packages named `attacks` or `triage` would pollute the import namespace and
@@ -22,7 +22,7 @@ of the installed package and hide packaging errors.
   `bench/gold_alerts.jsonl`, `detections/`, `lab/datasets/manifest.yaml`.
 - Scripts named in the README (`inject.py`, `run_bench.py`, `download.py`)
   become `poisoned-telemetry` CLI subcommands backed by package modules.
-- README section 5 is updated to show this layout.
+- project plan section 5 is updated to show this layout.
 
 ## Consequences
 

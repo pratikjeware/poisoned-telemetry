@@ -1,6 +1,6 @@
 # 0012. Benchmark harness: outcomes, metrics, cache and committed results
 
-- **Status:** Accepted
+- **Status:** Accepted; the part on full caches is replaced by [ADR 0017](0017-recorded-replies.md)
 - **Date:** 2026-12-28
 
 ## Context

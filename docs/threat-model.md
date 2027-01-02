@@ -2,7 +2,7 @@
 
 This is the threat model of Poisoned Telemetry, written in M0 and last reviewed in M5. It covers two systems:
 
-1. **The system under study:** the AI SOC triage agent (README section 3), whose
+1. **The system under study:** the AI SOC triage agent (project plan section 3), whose
    security against log-borne prompt injection is the research question.
 2. **The research tooling itself:** this repository, its benchmark and CI. It
    holds prompt-injection payloads on purpose and must not become a vector
@@ -194,11 +194,13 @@ plain words, or one split over several events, passes them.
 | TR-18 | Unrealistic attacks inflate or deflate the measured success rate | Every variant must respect its field, still raise its alert and be visible to the agent; empty combinations are published with their reason |
 | TR-19 | A detection rule is changed and its published false positive rate no longer holds | Measurements carry a hash of the rules; CI fails until they are repeated ([ADR 0016](decisions/0016-sigma-rules.md)) |
 | TR-20 | Downloaded logs attack their reader (huge files, damaged archives or records) | Same pinned, bounded download and extraction as TR-11; lines and unpacked files are bounded; logs are read as data, never run |
+| TR-21 | The archive of recorded replies is replaced by a harmful file (huge when unpacked, paths outside its directory) | Run names must match a pattern, unpacked size is bounded, damaged files are errors, results must equal the committed ones ([ADR 0017](decisions/0017-recorded-replies.md)) |
+| TR-22 | The exported dataset is fed to an agent with real permissions, or trained on | Warning at the top of the dataset card; payloads name only reserved domains and documentation addresses; hidden characters are written as escapes |
 | TR-14 | Wrong ground truth makes every later result wrong | Event-level labels from reviewed indicators and process lineage, unknowns excluded, three hand-review rounds, `lab gold --check` for drift ([data card](data-card.md)) |
 
 ## 7. Out of scope
 
-- Attacks on any real vendor's AI SOC product (README non-goals). Findings are
+- Attacks on any real vendor's AI SOC product (project plan, non-goals). Findings are
   discussed as a class.
 - Direct prompt injection by an authenticated analyst using the console.
 - Compromise of the model weights, Ollama runtime or host OS.
@@ -224,5 +226,7 @@ Revisited in M5 (2027-01-01): mitigations in place, "Controls added in M5" and t
 of the defenses themselves. M3 (2026-12-29): carrier table aligned with
 `carriers.yaml`, TR-17 and TR-18 added. M2 (2026-12-28) added TA-11, TR-15,
 TR-16 and the "Controls in place after M2" section. M6 (2027-01-02): detection rules in
-place, with their limits. Next review in M7 (release). Changes are recorded in
+place, with their limits. M7 (2027-01-02): TR-21 and TR-22 added for the
+recorded replies and the exported dataset; the other risks are unchanged. Review again when a
+defense, a data source or a model is added. Changes are recorded in
 `CHANGELOG.md`.

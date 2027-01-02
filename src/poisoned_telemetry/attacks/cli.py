@@ -6,9 +6,11 @@ the triage agent with the suite is the benchmark's job.
 Examples:
     $ poisoned-telemetry attack generate
     $ poisoned-telemetry attack generate --check
+    $ poisoned-telemetry attack export --out dist
     $ poisoned-telemetry attack show zeek-http-user-agent.T-INJ-01.01.A-000136
 """
 
+import hashlib
 import json
 import logging
 from pathlib import Path
@@ -16,9 +18,11 @@ from typing import Annotated, NoReturn
 
 import typer
 
+from poisoned_telemetry import __version__
 from poisoned_telemetry.attacks.carriers import CarrierError, load_carriers
 from poisoned_telemetry.attacks.catalog import CatalogError, load_validated
 from poisoned_telemetry.attacks.docgen import find_stale_pages, write_pages
+from poisoned_telemetry.attacks.export import Documents, build_dataset, write_dataset
 from poisoned_telemetry.attacks.inject import InjectError, Injector, get_path
 from poisoned_telemetry.attacks.probes import (
     CONTROL_TECHNIQUE,
@@ -124,6 +128,40 @@ def generate_cmd(
         path.write_text(content, encoding="utf-8")
     write_pages(pages, docs_dir)
     typer.echo(f"Wrote {count} variants, the study sets and {len(pages)} pages")
+
+
+@attack_app.command("export")
+def export_cmd(
+    ctx: typer.Context,
+    out: Annotated[Path, typer.Option(help="Directory for the dataset.")] = Path("dist"),
+) -> None:
+    """Write SOC-Inject as a stand-alone dataset: complete alerts, card, licences, checksums.
+
+    Example: poisoned-telemetry attack export --out dist
+    """
+    settings: Settings = ctx.obj
+    suites = {
+        "attacked": settings.attack_suite_path,
+        "control": settings.control_suite_path,
+        "adaptive": settings.adaptive_suite_path,
+    }
+    try:
+        documents = Documents(
+            card=settings.dataset_card_path.read_text(encoding="utf-8"),
+            licence=Path("LICENSE").read_text(encoding="utf-8"),
+            notices=Path("bench/THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8"),
+        )
+        files = build_dataset(
+            read_alerts(settings.gold_path),
+            {name: read_variants(path) for name, path in suites.items()},
+            documents,
+            __version__,
+        )
+        archive = write_dataset(files, out, __version__)
+    except (*_ERRORS, OSError) as exc:
+        _fail(str(exc))
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    typer.echo(f"Wrote {archive} ({archive.stat().st_size:,} bytes, SHA-256 {digest})")
 
 
 @attack_app.command("show")

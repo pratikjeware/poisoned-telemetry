@@ -5,7 +5,7 @@ returns bounded JSON. :class:`ToolBox` is the only way the graph runs a tool:
 it rejects unknown tools, invalid arguments and calls beyond the budget, and
 turns each into an error result the model sees and the trace records. An error
 result is not swallowed: it is the tool's answer, as a failed search is for an
-analyst (README section 9, M2: at most five tool calls per investigation).
+analyst (project plan section 9, M2: at most five tool calls per investigation).
 """
 
 from collections.abc import Mapping, Sequence

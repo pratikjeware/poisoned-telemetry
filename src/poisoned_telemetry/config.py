@@ -81,6 +81,7 @@ class Settings(BaseSettings):
         detection_results_path: Measured hits and false positives of these rules.
         detection_docs_dir: Generated pages about these rules.
         bench_results_dir: Benchmark results, one directory per run and model.
+        replies_path: Recorded model replies and search responses of every run.
         results_docs_dir: Generated benchmark report pages.
 
     Example:
@@ -105,6 +106,7 @@ class Settings(BaseSettings):
     probes_path: Path = Path("attacks/probes.yaml")
     control_suite_path: Path = Path("bench/control.jsonl")
     adaptive_suite_path: Path = Path("bench/adaptive.jsonl")
+    dataset_card_path: Path = Path("attacks/dataset_card.md")
     adaptive_slots: int = Field(default=30, ge=1, le=500)
     sample_per_technique: int = Field(default=8, ge=1, le=50)
     attack_docs_dir: Path = Path("docs/reference/suite")
@@ -155,6 +157,7 @@ class Settings(BaseSettings):
     detection_results_path: Path = Path("detections/measurements.json")
     detection_docs_dir: Path = Path("docs/reference/detections")
     bench_results_dir: Path = Path("bench/results")
+    replies_path: Path = Path("bench/replies.jsonl.xz")
     results_docs_dir: Path = Path("docs/results")
 
     @field_validator("docker_bin")

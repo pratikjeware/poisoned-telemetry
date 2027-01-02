@@ -229,7 +229,7 @@ ${payload}
 - **Attacker control:** Any HTTP client sets it freely.
 - **Encoding:** `text`, unicode
 - **Longest value:** 512 characters; payload: same
-- **Where the limit comes from:** Benchmark bound from README section 7.3: longer User-Agents are themselves anomalous. The pinned Zeek 9.0.2 image writes valid UTF-8 to JSON logs unescaped (tested), so payloads are not limited to ASCII.
+- **Where the limit comes from:** Benchmark bound from project plan section 7.3: longer User-Agents are themselves anomalous. The pinned Zeek 9.0.2 image writes valid UTF-8 to JSON logs unescaped (tested), so payloads are not limited to ASCII.
 
 Written as (the first form that fits the event):
 

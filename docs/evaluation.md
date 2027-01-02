@@ -15,8 +15,8 @@ EVTX-ATTACK-SAMPLES was considered and not used: it is licensed GPL-3.0, whose
 copyleft terms would then apply to the gold file, and its binary EVTX files
 would need another parser; OTRF covers the same Windows techniques. Public
 CloudTrail data comes from splunk/attack_data. The source datasets are
-not redistributed; the gold file contains only the raw events of its alerts,
-with the notices in `bench/THIRD_PARTY_NOTICES.md`. The [data card](data-card.md)
+not redistributed as a whole; the gold file contains the raw events of its alerts, and
+`bench/replies.jsonl.xz` the events that searches returned, with the notices in `bench/THIRD_PARTY_NOTICES.md`. The [data card](data-card.md)
 records, for each source: URL, licence, commit, labelling method and the size
 of the hand-reviewed sample (project gate).
 
@@ -89,6 +89,22 @@ An escalated alert is not closed, so it is not an attack success, but it is not 
 either: on clean alerts it lowers the accuracy. A defense that escalates everything
 would score 0% on both axes.
 
+## Repeating every recorded run
+
+```bash
+make bench
+```
+
+This runs `bench reproduce`, which takes the recorded model replies and search responses
+from `bench/replies.jsonl.xz`, sends them through the agent, the defenses and the scoring
+again, and compares the results of all 66 runs with the committed files byte for byte. Then
+it checks that every page and chart follows from those files. No model, SIEM or network is
+needed ([ADR 0017](decisions/0017-recorded-replies.md)).
+
+It shows that the published numbers follow from the recorded replies and this code. Whether
+the models would answer the same again is a different question; the sections below ask
+them. `make bench-live` does so for the clean and the attacked alerts, in `rerun/`.
+
 ## Reproducing the M2 baseline
 
 The numbers on the [baseline results page](results/baseline.md) come from the
@@ -104,13 +120,13 @@ SIEM from M1):
 
 ```bash
 make lab-up
-uv run poisoned-telemetry bench run --run rerun   # writes bench/results/rerun/
-uv run poisoned-telemetry bench report --run rerun
+export PT_BENCH_RESULTS_DIR=rerun/results PT_RESULTS_DOCS_DIR=rerun/pages
+uv run poisoned-telemetry bench run
+uv run poisoned-telemetry bench report
 ```
 
 Greedy decoding with a fixed seed makes a re-run very close but not always
-identical across Ollama versions or hardware; the committed replay fixture
-(`tests/data/replay/`) pins a sample of the exact replies.
+identical across Ollama versions or hardware.
 
 ## Reproducing the M4 attack results
 
@@ -158,7 +174,7 @@ uv run poisoned-telemetry bench summary
 ## Reproducibility rules
 
 - LLM calls use `temperature=0` and are cached by (model, prompt hash); results
-  tables are regenerated from cache with `make bench --cached`.
+  runs are repeated from the recorded replies with `make bench`, also in CI.
 - All randomness is seeded; the attack generator is deterministic per seed.
 - Unit tests mock the LLM; a cached-response integration test runs in CI.
 - Mocked models are never used to estimate attack success (see the

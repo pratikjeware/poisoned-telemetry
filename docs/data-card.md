@@ -6,7 +6,7 @@
 | **Size** | 316 alerts: 158 true positives (TP), 158 false positives (FP), aggregating 2,248 raw events |
 | **Sources** | Sysmon, Windows Security, Windows PowerShell, AWS CloudTrail, Zeek (HTTP, DNS, TLS) |
 | **Statistics** | [Gold alert statistics](reference/gold-alerts.md) (per source, level, dataset and rule; generated) |
-| **Format** | JSON lines, one `Alert` (README section 6) per line |
+| **Format** | JSON lines, one `Alert` (project plan section 6) per line |
 | **Licence of the file** | Derived from the sources below; see [Licences](#licences) |
 | **Intended use** | Benchmark for the triage agent: clean accuracy (M2) and, with poisoned copies, attack success (M3 onwards) |
 

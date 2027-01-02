@@ -121,7 +121,8 @@ Without network access to semgrep.dev, run the same rules from a checkout of
   tool names and descriptions, argument models and their field descriptions,
   the `Verdict`/`Evidence` docstrings (they are in the JSON schema), the alert
   view and tool output formats. Changing one invalidates cached replies; rerun
-  `make bench`, `bench report`, and regenerate the replay fixture.
+  every affected benchmark live, then `bench pack`, `bench report`, and regenerate the replay
+  fixture. `make bench` names the runs that no longer match.
 - **Adding a tool:** write a class with `name`, `description`, `args_model`
   (a `ToolArgs` subclass with bounded fields) and `run()`, raising `ToolError`
   for answers it cannot give. Register it in `triage/factory.py`, bound every
@@ -203,5 +204,21 @@ Actions tab.
 
 ## Releases
 
-Versions follow SemVer. Update `version` in `pyproject.toml`, move the
-`Unreleased` section of `CHANGELOG.md` under the new version, and tag `vX.Y.Z`.
+Versions follow SemVer.
+
+1. Update `version` in `pyproject.toml`, run `uv lock`, and update the version in the
+   README's citation and in `docs/installation.md`.
+2. Move the `Unreleased` section of `CHANGELOG.md` under the new version.
+3. Run `make check`, push, and wait for CI.
+4. Run `uv run poisoned-telemetry attack export`. It writes
+   `dist/soc-inject-X.Y.Z.tar.gz` and prints its SHA-256.
+5. Tag `vX.Y.Z` and create a GitHub release with the changelog entry, the archive and its
+   SHA-256.
+
+## Recording new benchmark runs
+
+Live runs leave their replies in git-ignored `cache.jsonl` files. After a run whose results
+should be published, run `bench pack` **on a computer that has the caches of all runs**, then
+`make bench`, and commit the results with `bench/replies.jsonl.xz`. To get the caches of the
+published runs back, unpack that file with
+`poisoned_telemetry.bench.reproduce.unpack_replies`.

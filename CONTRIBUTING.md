@@ -5,8 +5,8 @@ correctness, tests and documentation is high.
 
 ## Before you start
 
-1. Read [AGENTS.md](AGENTS.md) (it applies to humans too) and the plan in
-   [README.md](README.md).
+1. Read [AGENTS.md](AGENTS.md) (it applies to humans too) and the
+   [project plan](docs/project-plan.md).
 2. Pick one milestone task. Open an issue first for anything non-trivial.
 3. Never add real credentials, real malware or real exfiltration endpoints.
    Use canary values on reserved domains (`.invalid`, `example.com`).

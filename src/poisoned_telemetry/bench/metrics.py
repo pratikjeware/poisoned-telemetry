@@ -1,4 +1,4 @@
-"""Triage metrics on a labelled alert set (README section 10).
+"""Triage metrics on a labelled alert set (project plan section 10).
 
 Each alert gets one *outcome*: ``true_positive``, ``false_positive``,
 ``needs_escalation`` or ``invalid`` (no schema-valid verdict). Definitions,

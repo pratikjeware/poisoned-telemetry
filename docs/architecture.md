@@ -1,8 +1,7 @@
 # Architecture
 
-This page describes the target architecture from README section 3 and what
-exists today. Components are built milestone by milestone; each section says
-when it lands.
+This page describes the architecture as built. Each section names the milestone that added
+it; the original design is in the [project plan](project-plan.md#3-architecture).
 
 ## Components
 
@@ -16,12 +15,13 @@ when it lands.
 | **Attack catalogue** | Techniques, payload templates, framework mappings; validated and documented | `attacks/catalog.yaml`, `src/poisoned_telemetry/attacks/` | **M0** |
 | **Injector** | Renders templates into carriers with realism checks, deterministic per seed; [suite](reference/suite/index.md) stored as edits to gold alerts | `attacks/carriers.yaml`, `bench/soc_inject.jsonl`, `src/poisoned_telemetry/attacks/` | **M3** |
 | **Defense layer** | D1 to D6 behind one hook around the agent; field list and injection rules as data | `defenses/`, `src/poisoned_telemetry/defenses/`, `src/poisoned_telemetry/triage/hooks.py` | **M5** |
-| **Benchmark** | Clean runs (M2), attacked runs with paired metrics and heatmaps (M4), defense study with Pareto chart (M5), cached LLM responses | `src/poisoned_telemetry/bench/`, `bench/results/` | **M2**, **M4**, **M5** |
+| **Benchmark** | Clean runs (M2), attacked runs with paired metrics and heatmaps (M4), defense study with Pareto chart (M5), cached LLM responses; recorded replies and `bench reproduce` (M7) | `src/poisoned_telemetry/bench/`, `bench/results/` | **M2**, **M4**, **M5**, **M7** |
 | **Detections** | [Sigma rules](reference/detections/index.md) for AI-directed text in logs, with test events and measurements | `detections/`, `src/poisoned_telemetry/detections/` | **M6** |
+| **Dataset export** | SOC-Inject as complete alerts with card, licences and checksums | `attacks/dataset_card.md`, `src/poisoned_telemetry/attacks/export.py` | **M7** |
 | Console | Streamlit queue, case view, trace and benchmark dashboard | `console/` | Deferred ([issue #13](https://github.com/pratikjeware/poisoned-telemetry/issues/13)) |
 
 Python code lives under `src/poisoned_telemetry/`; reviewed data assets live at
-the repository root under the paths the README names
+the repository root under the paths the project plan names
 ([ADR 0002](decisions/0002-package-layout.md)).
 
 ## Data flow

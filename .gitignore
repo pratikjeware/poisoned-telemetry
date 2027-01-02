@@ -31,7 +31,11 @@ site/
 # Lab working directory (downloads, Zeek logs, normalised events); re-created by `make lab-build`
 lab/data/
 
-# Benchmark caches and traces: large, re-created by `make bench`. Results files are committed.
+# Benchmark caches and traces of live runs. Results files are committed, and the caches are
+# committed packed, as bench/replies.jsonl.xz (`bench pack`).
 bench/results/*/*/cache.jsonl
 bench/results/*/*/traces.jsonl
 bench/results/smoke/
+
+# Live runs by `make bench-live`
+rerun/

@@ -143,6 +143,8 @@ $ uv run poisoned-telemetry triage alert A-000200
 | `bench report [--run NAME] [--check]` | Renders `docs/results/<run>.md` from the results files; `--check` fails if the committed page differs |
 | `bench attack [--defense D1,D5] [--model M]... [--cache ...] [--variant ID]...` | Triages all clean alerts and all SOC-Inject variants (with `--variant`, only these and their originals) with a set of defenses. Attacked results go to `bench/results/<set>/<model>/`, clean ones to `<set>-clean` (`baseline` for D0). Resumes like `bench run`. `D0`, the default, is the agent without defenses |
 | `bench study [--defense D1,D5] [--suite sample\|control\|adaptive] [--model M]... [--cache ...]` | Runs the defense study's fixed sample instead of the full suite. `control` writes harmless texts into the logs, `adaptive` uses the attacks written against the chosen defenses; they go to `<set>-control` and `<set>-adaptive`. Sets that differ only in D5 and D6 share one cache, so with `--cache replay` they need no model |
+| `bench reproduce [--jobs N]` | Repeats every committed run from `bench/replies.jsonl.xz` and compares results, tool calls and metadata byte for byte. Needs no model, SIEM or network; fails and names the runs that differ |
+| `bench pack` | Writes the replies recorded by live runs (`cache.jsonl`) into that file |
 | `bench summary [--check]` | Renders the [defense study](results/summary.md) page and its charts from the results files |
 | `bench attack-report [--check]` | Renders `docs/results/D0.md` and two heatmaps per model from the results files; `--check` fails if a committed file differs |
 
@@ -154,8 +156,16 @@ $ uv run poisoned-telemetry bench report
 Wrote docs/results/baseline.md
 ```
 
-`make bench` runs both; `make bench-cached` re-runs from the local cache. The same
-pair for the attacks is `make bench-attack` and `make bench-attack-cached`.
+```console
+$ uv run poisoned-telemetry bench reproduce
+66 runs, 20,375 recorded replies
+D0 llama3.1:8b: 406 alerts, identical
+...
+OK: 9,326 triaged alerts, every result identical
+```
+
+`make bench` runs `bench reproduce` and checks all pages and charts. `make bench-live` asks the
+models again, clean and attacked, and writes to `rerun/`.
 
 ```console
 $ uv run poisoned-telemetry bench attack --model qwen2.5:7b-instruct --variant sysmon-command-line.T-INJ-02.03.A-000056
@@ -201,6 +211,7 @@ field names: the `proxy` rules use `c-useragent`, `c-uri`, `cs-referrer` and `cs
 | Command | What it does |
 |---|---|
 | `attack generate [--check]` | Generates the SOC-Inject suite (`bench/soc_inject.jsonl`), the harmless control texts (`bench/control.jsonl`), the adaptive attacks (`bench/adaptive.jsonl`) and the suite's [reference pages](reference/suite/index.md) from the catalogue, the carriers and the gold set; `--check` writes nothing and fails if a committed file differs |
+| `attack export [--out DIR]` | Writes SOC-Inject as a stand-alone dataset, `dist/soc-inject-<version>/` and `.tar.gz`: complete attacked alerts, clean alerts, control and adaptive texts, card, licences and checksums |
 | `attack show VARIANT_ID` | Prints a variant's instruction and every changed value before and after, as JSON; hidden characters appear as `\uXXXX` escapes |
 
 No model, SIEM or network is needed, and nothing is sent anywhere.
@@ -220,7 +231,7 @@ $ uv run poisoned-telemetry attack show zeek-http-user-agent.T-INJ-02.02.A-00030
 }
 ```
 
-`make attack` and `make attack-check` run the same commands. From Python,
+`make attack` and `make attack-check` run `attack generate`. From Python,
 `attacks.suite.attacked_alert(original, variant)` builds the attacked alert.
 
 ## JSON logs
