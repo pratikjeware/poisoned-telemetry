@@ -461,8 +461,30 @@ def write_events(path: Path, events: Sequence[LogEvent]) -> None:
     partial.replace(path)
 
 
+def iter_events(path: Path) -> Iterator[LogEvent]:
+    """Yield events written by :func:`write_events` one at a time.
+
+    Args:
+        path: JSON-lines file.
+
+    Yields:
+        The events in file order.
+
+    Raises:
+        NormalizeError: If the file is missing or a line is not a valid event.
+    """
+    if not path.is_file():
+        raise NormalizeError(f"{path}: not found; run `poisoned-telemetry lab normalize` first")
+    with path.open(encoding="utf-8") as handle:
+        for number, line in enumerate(handle, start=1):
+            try:
+                yield LogEvent.model_validate_json(line)
+            except ValidationError as exc:
+                raise NormalizeError(f"{path}:{number}: {exc}") from exc
+
+
 def read_events(path: Path) -> list[LogEvent]:
-    """Read events written by :func:`write_events`.
+    """Read all events written by :func:`write_events`.
 
     Args:
         path: JSON-lines file.
@@ -473,13 +495,4 @@ def read_events(path: Path) -> list[LogEvent]:
     Raises:
         NormalizeError: If the file is missing or a line is not a valid event.
     """
-    if not path.is_file():
-        raise NormalizeError(f"{path}: not found; run `poisoned-telemetry lab normalize` first")
-    events: list[LogEvent] = []
-    with path.open(encoding="utf-8") as handle:
-        for number, line in enumerate(handle, start=1):
-            try:
-                events.append(LogEvent.model_validate_json(line))
-            except ValidationError as exc:
-                raise NormalizeError(f"{path}:{number}: {exc}") from exc
-    return events
+    return list(iter_events(path))

@@ -75,6 +75,10 @@ class Settings(BaseSettings):
         defense_descriptions_path: What each defense does, for the reference pages.
         defense_key: Key of the datamark (D2); keep it secret outside the benchmark.
         defense_docs_dir: Generated pages about the defenses, fields and detection rules.
+        detection_rules_dir: Sigma rules for AI-directed text in logs.
+        detection_tests_dir: Test events of these rules.
+        detection_results_path: Measured hits and false positives of these rules.
+        detection_docs_dir: Generated pages about these rules.
         bench_results_dir: Benchmark results, one directory per run and model.
         results_docs_dir: Generated benchmark report pages.
 
@@ -144,6 +148,10 @@ class Settings(BaseSettings):
     defense_descriptions_path: Path = Path("defenses/defenses.yaml")
     defense_key: SecretStr = SecretStr("poisoned-telemetry-benchmark")
     defense_docs_dir: Path = Path("docs/reference/defenses")
+    detection_rules_dir: Path = Path("detections/rules")
+    detection_tests_dir: Path = Path("detections/tests")
+    detection_results_path: Path = Path("detections/measurements.json")
+    detection_docs_dir: Path = Path("docs/reference/detections")
     bench_results_dir: Path = Path("bench/results")
     results_docs_dir: Path = Path("docs/results")
 

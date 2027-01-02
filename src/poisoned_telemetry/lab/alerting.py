@@ -24,7 +24,7 @@ from sigma.matching.rule_matcher import SigmaRuleMatcher
 from sigma.processing.pipeline import ProcessingPipeline
 from sigma.rule import SigmaRule
 
-from poisoned_telemetry.lab.schema import LogEvent
+from poisoned_telemetry.lab.schema import LogEvent, LogSourceRef
 
 _TECHNIQUE_TAG = re.compile(r"^t\d{4}(\.\d{3})?$")
 
@@ -134,6 +134,10 @@ def load_pipeline(path: Path) -> ProcessingPipeline:
         raise AlertingError(f"{path}: cannot load processing pipeline: {exc}") from exc
 
 
+def _logsource(ref: LogSourceRef) -> EventLogSource:
+    return EventLogSource(category=ref.category, product=ref.product, service=ref.service)
+
+
 class _RoutingCacheMatcher(SigmaMatcher):
     """A :class:`SigmaMatcher` that memoises log source routing.
 
@@ -202,6 +206,21 @@ class LabMatcher:
             if isinstance(rule, SigmaRule)
         }
 
+    def rules_for(self, logsources: Iterable[LogSourceRef]) -> set[str]:
+        """Return the IDs of the rules that are evaluated for events of these log sources.
+
+        Args:
+            logsources: The log sources of an event.
+
+        Returns:
+            Rule IDs.
+        """
+        return {
+            self._refs[id(found.rule)].id
+            for ref in logsources
+            for found in self._matcher.get_matchers(_logsource(ref))
+        }
+
     def match(self, event: LogEvent) -> list[RuleHit]:
         """Return one hit per rule that matches ``event`` in any of its log sources.
 
@@ -218,9 +237,7 @@ class LabMatcher:
         for ref in event.logsources:
             sigma_event = Event(
                 timestamp=event.timestamp,
-                logsource=EventLogSource(
-                    category=ref.category, product=ref.product, service=ref.service
-                ),
+                logsource=_logsource(ref),
                 data=event.raw,
             )
             try:

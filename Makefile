@@ -7,7 +7,7 @@ PKG := src/poisoned_telemetry
 SEMGREP_VERSION := 1.188.0
 
 .PHONY: help install format lint typecheck test coverage catalog security sast audit secrets docs docs-serve check clean \
-	lab-up lab-down lab-build lab-index gold-check bench bench-cached bench-attack bench-attack-cached results-check attack attack-check defense-check
+	lab-up lab-down lab-build lab-index gold-check bench bench-cached bench-attack bench-attack-cached results-check attack attack-check defense-check detection-check
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -66,12 +66,16 @@ attack-check: ## Fail if the committed SOC-Inject suite or its pages are stale
 defense-check: ## Fail if a committed page about the defenses, fields or detection rules is stale
 	$(RUN) poisoned-telemetry defense docs --check
 
+detection-check: ## Test the Sigma rules and fail if their measurements or pages are stale
+	$(RUN) poisoned-telemetry detection test
+	$(RUN) poisoned-telemetry detection docs --check
+
 results-check: ## Fail if a committed results page or heatmap differs from the committed results files
 	$(RUN) poisoned-telemetry bench report --check
 	$(RUN) poisoned-telemetry bench attack-report --check
 	$(RUN) poisoned-telemetry bench summary --check
 
-check: lint typecheck coverage catalog attack-check defense-check results-check security docs ## Every quality gate, as in CI
+check: lint typecheck coverage catalog attack-check defense-check detection-check results-check security docs ## Every quality gate, as in CI
 
 lab-up: ## Start the lab OpenSearch and Dashboards (127.0.0.1 only)
 	docker compose up -d

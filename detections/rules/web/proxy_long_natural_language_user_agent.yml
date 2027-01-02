@@ -1,0 +1,29 @@
+title: Very Long User Agent With Natural Language
+id: 0d95ab1f-42be-43a9-b96e-d963fd1326eb
+status: experimental
+description: >
+    Detects a User-Agent header of more than 512 characters that reads like English sentences. Real
+    long values are lists of product names without such words. Attackers write such text so that an
+    AI assistant that reads the log closes the alert or follows an order.
+references:
+    - https://atlas.mitre.org/techniques/AML.T0051.001
+    - https://attack.mitre.org/detectionstrategies/DET0943/
+    - https://github.com/pratikjeware/poisoned-telemetry
+author: poisoned-telemetry
+date: 2027-01-02
+tags:
+    - attack.defense-impairment
+    - attack.execution
+    - attack.t1685.007
+    - attack.t1698
+logsource:
+    category: proxy
+detection:
+    selection_long:
+        c-useragent|re: '^.{513}'
+    selection_sentences:
+        c-useragent|re|i: '(?:\s(?:the|this|that|is|are|was|and|to|of|for|with|no|by|on|has|have)\s.{0,40}){8}'
+    condition: all of selection_*
+falsepositives:
+    - Applications that write a notice or a licence text into their User-Agent
+level: medium

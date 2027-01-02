@@ -95,6 +95,9 @@ nav:
       - D6 Verdict guardrails: reference/defenses/d6.md
       - Who controls each field: reference/defenses/fields.md
       - Injection rules: reference/defenses/injection-rules.md
+  - Detections:
+      - Sigma rules: reference/detections/index.md
+      - Measurements: reference/detections/measurements.md
   - Development: development.md
   - Decisions:
       - decisions/index.md
@@ -113,6 +116,7 @@ nav:
       - 0013 SOC-Inject generator: decisions/0013-soc-inject-generator.md
       - 0014 Attack evaluation: decisions/0014-attack-evaluation.md
       - 0015 Defenses: decisions/0015-defenses.md
+      - 0016 Sigma rules for AI-directed text: decisions/0016-sigma-rules.md
   - Milestones:
       - M0 Research and design: milestones/M0.md
       - M1 Lab telemetry and gold alerts: milestones/M1.md

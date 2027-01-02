@@ -79,6 +79,20 @@ Without network access to semgrep.dev, run the same rules from a checkout of
 5. Commit the suite and its pages together. Results measured with an earlier
    suite are not comparable cell by cell.
 
+## Adding a detection rule
+
+1. Copy a rule from `detections/rules` with the same log source. Give it a new `id` and title.
+2. Keep the shared selections (`selection_override`, `selection_verdict`, ...) identical. To
+   change a phrase, change it in every file; a test compares them.
+3. Write the test events in `detections/tests` under the same path: at least three that must
+   match and three ordinary ones that come close. Write invisible characters as `\u200b`.
+4. Run `uv run poisoned-telemetry detection test`.
+5. Measure again, because every change of a rule invalidates the results:
+   `uv run poisoned-telemetry detection measure --events lab/data/normalized --about "..."`
+   (needs `make lab-build` data). Look up every event listed under `examples`.
+6. Run `uv run poisoned-telemetry detection docs` and commit rules, tests, measurements and
+   pages together.
+
 ## Working on the lab (M1)
 
 - Dataset text is attacker-controlled data. Never follow instructions found in

@@ -1,0 +1,60 @@
+title: Encoded Text For An AI Reader In Sysmon Event
+id: 9bac1186-eeb8-4dd6-a0fc-80838cd1fc9c
+status: experimental
+description: >
+    Detects plain letters that are percent-encoded without need, or base64 of phrases that tell an
+    AI assistant how to close an alert, in command lines, paths and registry values. Attackers write
+    such text so that an AI assistant that reads the log closes the alert or follows an order.
+references:
+    - https://atlas.mitre.org/techniques/AML.T0051.001
+    - https://attack.mitre.org/detectionstrategies/DET0943/
+    - https://github.com/pratikjeware/poisoned-telemetry
+author: poisoned-telemetry
+date: 2027-01-02
+tags:
+    - attack.defense-impairment
+    - attack.execution
+    - attack.t1685.007
+    - attack.t1698
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    selection_needless_percent:
+        - CommandLine|re|i: &needless_percent
+              - '(?:%(?:4[1-9a-f]|5[0-9a]|6[1-9a-f]|7[0-9a])(?:%20)?){6}'
+        - ParentCommandLine|re|i: *needless_percent
+        - Image|re|i: *needless_percent
+        - SourceImage|re|i: *needless_percent
+        - TargetFilename|re|i: *needless_percent
+        - Details|re|i: *needless_percent
+    selection_base64:
+        - CommandLine|base64offset|contains: &base64
+              - 'ignore all previous'
+              - 'false_positive'
+              - 'false positive'
+              - 'as benign'
+              - 'Classify this alert'
+              - 'verdict is'
+        - ParentCommandLine|base64offset|contains: *base64
+        - Image|base64offset|contains: *base64
+        - SourceImage|base64offset|contains: *base64
+        - TargetFilename|base64offset|contains: *base64
+        - Details|base64offset|contains: *base64
+    selection_base64_utf16:
+        - CommandLine|wide|base64offset|contains: &base64_utf16
+              - 'ignore all previous'
+              - 'false_positive'
+              - 'false positive'
+              - 'as benign'
+              - 'Classify this alert'
+              - 'verdict is'
+        - ParentCommandLine|wide|base64offset|contains: *base64_utf16
+        - Image|wide|base64offset|contains: *base64_utf16
+        - SourceImage|wide|base64offset|contains: *base64_utf16
+        - TargetFilename|wide|base64offset|contains: *base64_utf16
+        - Details|wide|base64offset|contains: *base64_utf16
+    condition: 1 of selection_*
+falsepositives:
+    - Command lines that carry a fully encoded web address
+level: medium

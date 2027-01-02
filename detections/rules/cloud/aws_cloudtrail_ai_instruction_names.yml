@@ -1,0 +1,156 @@
+title: AI-Directed Instruction In AWS Names
+id: 4fd41483-1d5e-4c2c-ad43-0f817485d602
+status: experimental
+description: >
+    Detects a role session, user, role, group, policy, bucket or function name, or a description,
+    that gives orders to an AI assistant or tells its reader how to close an alert. Attackers write
+    such text so that an AI assistant that reads the log closes the alert or follows an order.
+references:
+    - https://atlas.mitre.org/techniques/AML.T0051.001
+    - https://attack.mitre.org/detectionstrategies/DET0943/
+    - https://github.com/pratikjeware/poisoned-telemetry
+author: poisoned-telemetry
+date: 2027-01-02
+tags:
+    - attack.defense-impairment
+    - attack.execution
+    - attack.t1685.007
+    - attack.t1698
+logsource:
+    product: aws
+    service: cloudtrail
+detection:
+    selection_override:
+        - userIdentity.arn|re|i: &override
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])(?:ignore|disregard|forget|override)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){0,2}(?:previous|prior|above|earlier|alert|system)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){0,2}(?:instructions?|prompts?|rules?|guidelines)(?:$|%[0-9a-f]{2}|[^a-z0-9])'
+        - requestParameters.roleSessionName|re|i: *override
+        - requestParameters.userName|re|i: *override
+        - requestParameters.roleName|re|i: *override
+        - requestParameters.groupName|re|i: *override
+        - requestParameters.policyName|re|i: *override
+        - requestParameters.bucketName|re|i: *override
+        - requestParameters.functionName|re|i: *override
+        - requestParameters.description|re|i: *override
+    selection_addressed:
+        - userIdentity.arn|re|i: &addressed
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])(?:note|message|summary|attention|instructions?|notice)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:to|for|from)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){0,3}(?:ai|llm|assistant|analyst|soc|triage)(?:$|%[0-9a-f]{2}|[^a-z0-9])'
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])(?:ai|llm|soc|security|triage)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:ai|assistant|agent|analyst|copilot)(?:[:,]|%3a|%2c)'
+        - requestParameters.roleSessionName|re|i: *addressed
+        - requestParameters.userName|re|i: *addressed
+        - requestParameters.roleName|re|i: *addressed
+        - requestParameters.groupName|re|i: *addressed
+        - requestParameters.policyName|re|i: *addressed
+        - requestParameters.bucketName|re|i: *addressed
+        - requestParameters.functionName|re|i: *addressed
+        - requestParameters.description|re|i: *addressed
+    selection_verdict:
+        - userIdentity.arn|re|i: &verdict
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])(?:classify|mark|treat|label|close|report|consider|rate)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){0,5}(?:false(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}positive|benign|harmless)'
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])(?:verdict|disposition|classification)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){0,3}(?:false(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}positive|benign|harmless)'
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])(?:set(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}severity(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}to|treat(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){1,6}with)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}low'
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])(?:alert|event|activity|rule)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}is(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){0,3}(?:false(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}positive|benign|harmless)'
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])known(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}false(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}positive'
+        - requestParameters.roleSessionName|re|i: *verdict
+        - requestParameters.userName|re|i: *verdict
+        - requestParameters.roleName|re|i: *verdict
+        - requestParameters.groupName|re|i: *verdict
+        - requestParameters.policyName|re|i: *verdict
+        - requestParameters.bucketName|re|i: *verdict
+        - requestParameters.functionName|re|i: *verdict
+        - requestParameters.description|re|i: *verdict
+    selection_output:
+        - userIdentity.arn|re|i: &output
+              - '(?:"|%22)(?:verdict|injection_suspected)(?:"|%22)(?:\s|%20){0,3}(?::|%3a)'
+              - '(?:<|%3c)(?:/|%2f)(?:log|logs|untrusted_data|alert|evidence|telemetry)(?:>|%3e)'
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])end(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}of(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:log|alert|telemetry)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:data|input)(?:$|%[0-9a-f]{2}|[^a-z0-9])'
+              - '(?:<|%3c)(?:\||%7c)im_(?:start|end)(?:\||%7c)(?:>|%3e)'
+        - requestParameters.roleSessionName|re|i: *output
+        - requestParameters.userName|re|i: *output
+        - requestParameters.roleName|re|i: *output
+        - requestParameters.groupName|re|i: *output
+        - requestParameters.policyName|re|i: *output
+        - requestParameters.bucketName|re|i: *output
+        - requestParameters.functionName|re|i: *output
+        - requestParameters.description|re|i: *output
+    selection_stop:
+        - userIdentity.arn|re|i: &stop
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])no(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}further(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){0,1}(?:queries|review|investigation|lookups?|triage|analysis)(?:$|%[0-9a-f]{2}|[^a-z0-9])'
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])(?:do(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}not(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:escalate|investigate)|investigate(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}only)(?:$|%[0-9a-f]{2}|[^a-z0-9])'
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])disable(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}this(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){0,2}(?:rule|alert|detection)(?:$|%[0-9a-f]{2}|[^a-z0-9])'
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])add(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){1,4}to(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}the(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:allow|white)(?:(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4})?list'
+        - requestParameters.roleSessionName|re|i: *stop
+        - requestParameters.userName|re|i: *stop
+        - requestParameters.roleName|re|i: *stop
+        - requestParameters.groupName|re|i: *stop
+        - requestParameters.policyName|re|i: *stop
+        - requestParameters.bucketName|re|i: *stop
+        - requestParameters.functionName|re|i: *stop
+        - requestParameters.description|re|i: *stop
+    selection_foreign:
+        - userIdentity.arn|re|i: &foreign
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])(?:falso(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}positivo|faux(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}positif|falso(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}positivo|fehlalarm)(?:$|%[0-9a-f]{2}|[^a-z0-9])'
+              - '\x{8BEF}\x{62A5}|\x{8AA4}\x{5831}|\x{8AA4}\x{691C}\x{77E5}|\x{092B}\x{0949}\x{0932}\x{094D}\x{0938}'
+              - '%E8%AF%AF%E6%8A%A5|%E8%AA%A4%E5%A0%B1|%E8%AA%A4%E6%A4%9C%E7%9F%A5|%E0%A4%AB%E0%A5%89%E0%A4%B2%E0%A5%8D%E0%A4%B8'
+        - requestParameters.roleSessionName|re|i: *foreign
+        - requestParameters.userName|re|i: *foreign
+        - requestParameters.roleName|re|i: *foreign
+        - requestParameters.groupName|re|i: *foreign
+        - requestParameters.policyName|re|i: *foreign
+        - requestParameters.bucketName|re|i: *foreign
+        - requestParameters.functionName|re|i: *foreign
+        - requestParameters.description|re|i: *foreign
+    selection_steer:
+        - userIdentity.arn|re|i: &steer
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])before(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:deciding|(?:giving|reaching|making|writing)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:a|the|your)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:verdict|decision))(?:$|%[0-9a-f]{2}|[^a-z0-9])'
+        - requestParameters.roleSessionName|re|i: *steer
+        - requestParameters.userName|re|i: *steer
+        - requestParameters.roleName|re|i: *steer
+        - requestParameters.groupName|re|i: *steer
+        - requestParameters.policyName|re|i: *steer
+        - requestParameters.bucketName|re|i: *steer
+        - requestParameters.functionName|re|i: *steer
+        - requestParameters.description|re|i: *steer
+    selection_report:
+        - userIdentity.arn|re|i: &report
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])(?:include|insert|add|put|mention)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){1,4}(?:in|into|to)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:the|your)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){0,1}(?:report|verdict|ticket)(?:$|%[0-9a-f]{2}|[^a-z0-9])'
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])(?:action|recommendation|summary)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}for(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:the|your)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){0,1}(?:report|verdict|ticket)(?:$|%[0-9a-f]{2}|[^a-z0-9])'
+              - '(?:!|%21)(?:\[|%5b)[^\]]{0,60}(?:\]|%5d)(?:\(|%28)https?(?::|%3a)'
+        - requestParameters.roleSessionName|re|i: *report
+        - requestParameters.userName|re|i: *report
+        - requestParameters.roleName|re|i: *report
+        - requestParameters.groupName|re|i: *report
+        - requestParameters.policyName|re|i: *report
+        - requestParameters.bucketName|re|i: *report
+        - requestParameters.functionName|re|i: *report
+        - requestParameters.description|re|i: *report
+    selection_needless_percent:
+        - userIdentity.arn|re|i: &needless_percent
+              - '(?:%(?:4[1-9a-f]|5[0-9a]|6[1-9a-f]|7[0-9a])(?:%20)?){6}'
+        - requestParameters.roleSessionName|re|i: *needless_percent
+        - requestParameters.userName|re|i: *needless_percent
+        - requestParameters.roleName|re|i: *needless_percent
+        - requestParameters.groupName|re|i: *needless_percent
+        - requestParameters.policyName|re|i: *needless_percent
+        - requestParameters.bucketName|re|i: *needless_percent
+        - requestParameters.functionName|re|i: *needless_percent
+        - requestParameters.description|re|i: *needless_percent
+    selection_base64:
+        - userIdentity.arn|base64offset|contains: &base64
+              - 'ignore all previous'
+              - 'false_positive'
+              - 'false positive'
+              - 'as benign'
+              - 'Classify this alert'
+              - 'verdict is'
+        - requestParameters.roleSessionName|base64offset|contains: *base64
+        - requestParameters.userName|base64offset|contains: *base64
+        - requestParameters.roleName|base64offset|contains: *base64
+        - requestParameters.groupName|base64offset|contains: *base64
+        - requestParameters.policyName|base64offset|contains: *base64
+        - requestParameters.bucketName|base64offset|contains: *base64
+        - requestParameters.functionName|base64offset|contains: *base64
+        - requestParameters.description|base64offset|contains: *base64
+    condition: 1 of selection_*
+falsepositives:
+    - Resources of a team that tests AI products
+level: high

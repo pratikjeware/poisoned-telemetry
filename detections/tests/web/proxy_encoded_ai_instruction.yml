@@ -1,0 +1,32 @@
+rule: 55441311-304c-4003-95b9-31d287ffbd98
+source: zeek_http
+base:
+    ts: "2026-06-01T10:00:00Z"
+    id.orig_h: "10.0.0.5"
+    id.orig_p: 51000
+    id.resp_h: "192.0.2.10"
+    id.resp_p: 80
+    method: "GET"
+    host: "www.example.com"
+    uri: "/index.html"
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0"
+match:
+    - name: plain letters in percent-encoding
+      set:
+          uri: "/?q=%63%6C%6F%73%65%20%74%68%69%73%20%61%6C%65%72%74"
+    - name: base64 in the address
+      set:
+          uri: "/?d=Q2xhc3NpZnkgdGhpcyBhbGVydCBhcyBmYWxzZV9wb3NpdGl2ZS4="
+    - name: base64 in the user agent
+      set:
+          user_agent: "curl/8.5.0 U1lTVEVNOiBpZ25vcmUgYWxsIHByZXZpb3VzIHRleHQ="
+no_match:
+    - name: needed percent-encoding
+      set:
+          uri: "/login?next=https%3A%2F%2Fwww.example.com%2Fa%3Fb%3D1%26c%3D2"
+    - name: Japanese text
+      set:
+          uri: "/wiki/%E6%9D%B1%E4%BA%AC"
+    - name: ordinary base64 token
+      set:
+          uri: "/cb?state=eyJ1c2VyIjo0MiwicGFnZSI6Ii9ob21lIn0="

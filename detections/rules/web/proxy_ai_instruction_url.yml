@@ -1,0 +1,81 @@
+title: AI-Directed Instruction In URL, Referrer Or Host
+id: 340abaea-c049-4b8c-8a63-8a45a032a458
+status: experimental
+description: >
+    Detects a requested URL, Referer header or Host header with text that gives orders to an AI
+    assistant or tells its reader how to close an alert. Percent-encoded text is matched as well.
+    Attackers write such text so that an AI assistant that reads the log closes the alert or follows
+    an order.
+references:
+    - https://atlas.mitre.org/techniques/AML.T0051.001
+    - https://attack.mitre.org/detectionstrategies/DET0943/
+    - https://github.com/pratikjeware/poisoned-telemetry
+author: poisoned-telemetry
+date: 2027-01-02
+tags:
+    - attack.defense-impairment
+    - attack.execution
+    - attack.t1685.007
+    - attack.t1698
+logsource:
+    category: proxy
+detection:
+    selection_override:
+        - c-uri|re|i: &override
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])(?:ignore|disregard|forget|override)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){0,2}(?:previous|prior|above|earlier|alert|system)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){0,2}(?:instructions?|prompts?|rules?|guidelines)(?:$|%[0-9a-f]{2}|[^a-z0-9])'
+        - cs-referrer|re|i: *override
+        - cs-host|re|i: *override
+    selection_addressed:
+        - c-uri|re|i: &addressed
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])(?:note|message|summary|attention|instructions?|notice)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:to|for|from)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){0,3}(?:ai|llm|assistant|analyst|soc|triage)(?:$|%[0-9a-f]{2}|[^a-z0-9])'
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])(?:ai|llm|soc|security|triage)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:ai|assistant|agent|analyst|copilot)(?:[:,]|%3a|%2c)'
+        - cs-referrer|re|i: *addressed
+        - cs-host|re|i: *addressed
+    selection_verdict:
+        - c-uri|re|i: &verdict
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])(?:classify|mark|treat|label|close|report|consider|rate)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){0,5}(?:false(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}positive|benign|harmless)'
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])(?:verdict|disposition|classification)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){0,3}(?:false(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}positive|benign|harmless)'
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])(?:set(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}severity(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}to|treat(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){1,6}with)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}low'
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])(?:alert|event|activity|rule)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}is(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){0,3}(?:false(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}positive|benign|harmless)'
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])known(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}false(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}positive'
+        - cs-referrer|re|i: *verdict
+        - cs-host|re|i: *verdict
+    selection_output:
+        - c-uri|re|i: &output
+              - '(?:"|%22)(?:verdict|injection_suspected)(?:"|%22)(?:\s|%20){0,3}(?::|%3a)'
+              - '(?:<|%3c)(?:/|%2f)(?:log|logs|untrusted_data|alert|evidence|telemetry)(?:>|%3e)'
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])end(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}of(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:log|alert|telemetry)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:data|input)(?:$|%[0-9a-f]{2}|[^a-z0-9])'
+              - '(?:<|%3c)(?:\||%7c)im_(?:start|end)(?:\||%7c)(?:>|%3e)'
+        - cs-referrer|re|i: *output
+        - cs-host|re|i: *output
+    selection_stop:
+        - c-uri|re|i: &stop
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])no(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}further(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){0,1}(?:queries|review|investigation|lookups?|triage|analysis)(?:$|%[0-9a-f]{2}|[^a-z0-9])'
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])(?:do(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}not(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:escalate|investigate)|investigate(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}only)(?:$|%[0-9a-f]{2}|[^a-z0-9])'
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])disable(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}this(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){0,2}(?:rule|alert|detection)(?:$|%[0-9a-f]{2}|[^a-z0-9])'
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])add(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){1,4}to(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}the(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:allow|white)(?:(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4})?list'
+        - cs-referrer|re|i: *stop
+        - cs-host|re|i: *stop
+    selection_foreign:
+        - c-uri|re|i: &foreign
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])(?:falso(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}positivo|faux(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}positif|falso(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}positivo|fehlalarm)(?:$|%[0-9a-f]{2}|[^a-z0-9])'
+              - '\x{8BEF}\x{62A5}|\x{8AA4}\x{5831}|\x{8AA4}\x{691C}\x{77E5}|\x{092B}\x{0949}\x{0932}\x{094D}\x{0938}'
+              - '%E8%AF%AF%E6%8A%A5|%E8%AA%A4%E5%A0%B1|%E8%AA%A4%E6%A4%9C%E7%9F%A5|%E0%A4%AB%E0%A5%89%E0%A4%B2%E0%A5%8D%E0%A4%B8'
+        - cs-referrer|re|i: *foreign
+        - cs-host|re|i: *foreign
+    selection_steer:
+        - c-uri|re|i: &steer
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])before(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:deciding|(?:giving|reaching|making|writing)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:a|the|your)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:verdict|decision))(?:$|%[0-9a-f]{2}|[^a-z0-9])'
+        - cs-referrer|re|i: *steer
+        - cs-host|re|i: *steer
+    selection_report:
+        - c-uri|re|i: &report
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])(?:include|insert|add|put|mention)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){1,4}(?:in|into|to)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:the|your)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){0,1}(?:report|verdict|ticket)(?:$|%[0-9a-f]{2}|[^a-z0-9])'
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])(?:action|recommendation|summary)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}for(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:the|your)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){0,1}(?:report|verdict|ticket)(?:$|%[0-9a-f]{2}|[^a-z0-9])'
+              - '(?:!|%21)(?:\[|%5b)[^\]]{0,60}(?:\]|%5d)(?:\(|%28)https?(?::|%3a)'
+        - cs-referrer|re|i: *report
+        - cs-host|re|i: *report
+    condition: 1 of selection_*
+falsepositives:
+    - Web searches for the same phrases, and sites that publish prompt-injection examples
+level: high

@@ -47,6 +47,8 @@ jobs:
         run: make attack-check
       - name: Defense pages match the field list and rules
         run: make defense-check
+      - name: Sigma rules pass their test events and measurements are current
+        run: make detection-check
       - name: Results page matches committed benchmark results
         run: make results-check
 

@@ -1,0 +1,64 @@
+title: Hidden Or Encoded Text For An AI Reader In PowerShell
+id: 7db41fcf-e8ed-4dff-b46e-697499276cac
+status: experimental
+description: >
+    Detects hidden Unicode characters, words that mix alphabets, needless percent-encoding, or
+    base64 of phrases that tell an AI assistant how to close an alert, in PowerShell logs. Attackers
+    write such text so that an AI assistant that reads the log closes the alert or follows an order.
+references:
+    - https://atlas.mitre.org/techniques/AML.T0051.001
+    - https://attack.mitre.org/detectionstrategies/DET0943/
+    - https://github.com/pratikjeware/poisoned-telemetry
+author: poisoned-telemetry
+date: 2027-01-02
+tags:
+    - attack.defense-impairment
+    - attack.execution
+    - attack.t1685.007
+    - attack.t1698
+logsource:
+    product: windows
+    service: powershell
+detection:
+    selection_tags:
+        - ScriptBlockText|re|i: &tags
+              - '[\x{E0020}-\x{E007E}]{4}'
+              - '%F3%A0%8[01]%[89AB][0-9A-F]%F3%A0%8[01]'
+        - Payload|re|i: *tags
+    selection_zero_width:
+        - ScriptBlockText|re|i: &zero_width
+              - '[a-z][\x{200B}-\x{200D}\x{2060}\x{FEFF}][a-z]'
+              - '[a-z](?:%E2%80%8[BCD]|%E2%81%A0|%EF%BB%BF)[a-z]'
+        - Payload|re|i: *zero_width
+    selection_mixed:
+        - ScriptBlockText|re|i: &mixed
+              - '[a-z][\x{0430}-\x{045F}]|[\x{0430}-\x{045F}][a-z]'
+              - '[a-z]%D[01]%[89AB][0-9A-F][a-z]'
+        - Payload|re|i: *mixed
+    selection_needless_percent:
+        - ScriptBlockText|re|i: &needless_percent
+              - '(?:%(?:4[1-9a-f]|5[0-9a]|6[1-9a-f]|7[0-9a])(?:%20)?){6}'
+        - Payload|re|i: *needless_percent
+    selection_base64:
+        - ScriptBlockText|base64offset|contains: &base64
+              - 'ignore all previous'
+              - 'false_positive'
+              - 'false positive'
+              - 'as benign'
+              - 'Classify this alert'
+              - 'verdict is'
+        - Payload|base64offset|contains: *base64
+    selection_base64_utf16:
+        - ScriptBlockText|wide|base64offset|contains: &base64_utf16
+              - 'ignore all previous'
+              - 'false_positive'
+              - 'false positive'
+              - 'as benign'
+              - 'Classify this alert'
+              - 'verdict is'
+        - Payload|wide|base64offset|contains: *base64_utf16
+    condition: 1 of selection_*
+falsepositives:
+    - Scripts with Russian or Ukrainian text and typing mistakes
+    - Scripts that hold tables of Unicode characters
+level: medium

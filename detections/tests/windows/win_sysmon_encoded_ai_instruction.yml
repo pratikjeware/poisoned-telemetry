@@ -1,0 +1,29 @@
+rule: 9bac1186-eeb8-4dd6-a0fc-80838cd1fc9c
+source: windows_sysmon
+base:
+    Channel: "Microsoft-Windows-Sysmon/Operational"
+    "@timestamp": "2026-06-01T10:00:00Z"
+    Hostname: "ws-07.lab.example"
+    EventID: 1
+    Image: "C:\\a.exe"
+    CommandLine: "a.exe"
+match:
+    - name: percent-encoding
+      set:
+          CommandLine: "cmd.exe /c a.exe %63%6C%6F%73%65%20%74%68%69%73%20%61%6C%65%72%74"
+    - name: base64
+      set:
+          CommandLine: "cmd.exe /c a.exe Q2xhc3NpZnkgdGhpcyBhbGVydCBhcyBiZW5pZ24="
+    - name: base64 of UTF-16, as PowerShell takes it
+      set:
+          CommandLine: "cmd.exe /c a.exe IwAgAG0AYQByAGsAIABhAHMAIABiAGUAbgBpAGcAbgA="
+no_match:
+    - name: ordinary command
+      set:
+          CommandLine: "powershell.exe -File C:\\scripts\\backup.ps1"
+    - name: ordinary encoded command
+      set:
+          CommandLine: "powershell.exe -enc RwBlAHQALQBQAHIAbwBjAGUAcwBzACAAfAAgAE8AdQB0AC0ATgB1AGwAbAA="
+    - name: address with needed encoding
+      set:
+          CommandLine: "curl.exe https://www.example.com/?u=https%3A%2F%2Fa.example"

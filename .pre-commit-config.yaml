@@ -69,6 +69,12 @@ repos:
         language: system
         files: ^(defenses/|docs/reference/defenses/|src/poisoned_telemetry/defenses/)
         pass_filenames: false
+      - id: detection-rules
+        name: Sigma rules tested, measured and documented
+        entry: bash -c 'uv run --frozen poisoned-telemetry detection test && uv run --frozen poisoned-telemetry detection docs --check'
+        language: system
+        files: ^(detections/|bench/(gold_alerts|soc_inject|control|adaptive)\.jsonl$|docs/reference/detections/|lab/alerting/pipeline\.yml$|src/poisoned_telemetry/)
+        pass_filenames: false
       - id: uv-lock
         name: uv.lock matches pyproject.toml
         entry: uv lock --check

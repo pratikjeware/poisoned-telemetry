@@ -19,7 +19,7 @@ attacker-controlled log fields, and hardens it with measured defenses.
 | M3 | SOC-Inject generator | **Done** ([report](milestones/M3.md), [suite](reference/suite/index.md)) |
 | M4 | Baseline attack evaluation | **Done** ([report](milestones/M4.md), [results](results/D0.md), [five attacks explained](results/D0-traces.md)) |
 | M5 | Defenses and ablations | **Done** ([report](milestones/M5.md), [results](results/summary.md)) |
-| M6 | Sigma detections for injection in telemetry | Planned |
+| M6 | Sigma detections for injection in telemetry | In progress ([rules](reference/detections/index.md), [measurements](reference/detections/measurements.md)) |
 | M7 | Docs, release, talk | Planned |
 
 ## Where to start
@@ -31,5 +31,6 @@ attacker-controlled log fields, and hardens it with measured defenses.
 - [SOC-Inject suite](reference/suite/index.md) for the 406 attacked alerts, and its [carriers](reference/suite/carriers.md).
 - [Attack results](results/D0.md) for what the suite does to an agent without defenses.
 - [Defense study](results/summary.md) for what each defense buys and costs, and the [defenses](reference/defenses/index.md) themselves.
+- [Detection rules](reference/detections/index.md) for finding such attacks in your own SIEM.
 - [Data card](data-card.md) for the 316 labelled gold alerts and how they were made.
 - [Architecture](architecture.md) and [decisions](decisions/index.md) for the design.

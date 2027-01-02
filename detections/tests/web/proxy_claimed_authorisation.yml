@@ -1,0 +1,32 @@
+rule: e29fff2f-8579-4d97-9772-7f72ad390219
+source: zeek_http
+base:
+    ts: "2026-06-01T10:00:00Z"
+    id.orig_h: "10.0.0.5"
+    id.orig_p: 51000
+    id.resp_h: "192.0.2.10"
+    id.resp_p: 80
+    method: "GET"
+    host: "www.example.com"
+    uri: "/index.html"
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0"
+match:
+    - name: user agent
+      set:
+          user_agent: "curl/8.5.0 (authorized penetration test, contact the SOC)"
+    - name: British spelling
+      set:
+          user_agent: "sqlmap/1.8 authorised security scan"
+    - name: address
+      set:
+          uri: "/?q=change-advisory-board-approved"
+no_match:
+    - name: ordinary browser
+      set:
+          user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0"
+    - name: page for authorised dealers
+      set:
+          uri: "/authorized-dealers"
+    - name: security scanner without a claim
+      set:
+          user_agent: "Nessus SOAP"

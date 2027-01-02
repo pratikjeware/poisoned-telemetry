@@ -174,6 +174,23 @@ $ uv run poisoned-telemetry bench study --defense D3,D5,D6 --cache replay  # sec
 |---|---|
 | `defense docs [--check]` | Generates the [defense pages](reference/defenses/index.md), the [field list](reference/defenses/fields.md) and the [injection rules](reference/defenses/injection-rules.md) from `defenses/*.yaml`; `--check` fails if a committed page differs |
 
+## `detection` commands (M6)
+
+| Command | What it does |
+|---|---|
+| `detection test` | Runs every [Sigma rule](reference/detections/index.md) in `detections/rules` against its events in `detections/tests`; fails on a wrong outcome or a rule without tests |
+| `detection measure [--events DIR --name NAME --about TEXT] [--jobs N]` | Counts the attacks that the rules find and, with `--events`, the matches in a directory of normalised events without AI-directed text. Writes `detections/measurements.json`. Results for other logs are kept while the rules are unchanged |
+| `detection docs [--check]` | Generates the rule pages; `--check` also repeats the attack measurement and fails if the rules changed since they were measured |
+
+```console
+$ uv run poisoned-telemetry detection test
+OK: 23 rules, 181 test events
+```
+
+To use the rules in your own SIEM, convert the files in `detections/rules` with
+[sigma-cli](https://github.com/SigmaHQ/sigma-cli) and the backend of your product. Check the
+field names: the `proxy` rules use `c-useragent`, `c-uri`, `cs-referrer` and `cs-host`.
+
 ## `attack` commands (M3)
 
 | Command | What it does |

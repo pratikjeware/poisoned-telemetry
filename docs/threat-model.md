@@ -166,8 +166,10 @@ The defenses bring three risks of their own:
   harmless logs fills the escalation queue. The study does not measure this.
 
 An injection attempt that reaches the logs is also evidence: defense D5 raises the
-severity and sets `injection_suspected` when it finds one, and M6 ships Sigma
-rules mapped to T1685.007 for the same purpose.
+severity and sets `injection_suspected` when it finds one, and the
+[Sigma rules](reference/detections/index.md) of M6, mapped to T1685.007 and T1698, raise an
+alert of their own in a SIEM. Both know phrases and tricks, not intent: an instruction in
+plain words, or one split over several events, passes them.
 
 ## 6. Threats to the research tooling
 
@@ -190,6 +192,7 @@ rules mapped to T1685.007 for the same purpose.
 | TR-16 | Benchmark numbers drift from the recorded model output | Results page generated from committed results files and checked in CI; a sample of cached replies is replayed through the real graph in CI ([ADR 0012](decisions/0012-benchmark-harness.md)) |
 | TR-17 | Generated payloads hide instructions from a reviewer, or carry a live address | Variants are stored in ASCII with invisible characters escaped, next to the visible instruction; a test allows only reserved domains in payloads and edits; CI regenerates the suite and fails on any difference ([ADR 0013](decisions/0013-soc-inject-generator.md)) |
 | TR-18 | Unrealistic attacks inflate or deflate the measured success rate | Every variant must respect its field, still raise its alert and be visible to the agent; empty combinations are published with their reason |
+| TR-19 | A detection rule is changed and its published false positive rate no longer holds | Measurements carry a hash of the rules; CI fails until they are repeated ([ADR 0016](decisions/0016-sigma-rules.md)) |
 | TR-14 | Wrong ground truth makes every later result wrong | Event-level labels from reviewed indicators and process lineage, unknowns excluded, three hand-review rounds, `lab gold --check` for drift ([data card](data-card.md)) |
 
 ## 7. Out of scope
@@ -219,6 +222,6 @@ rules mapped to T1685.007 for the same purpose.
 Revisited in M5 (2027-01-01): mitigations in place, "Controls added in M5" and the risks
 of the defenses themselves. M3 (2026-12-29): carrier table aligned with
 `carriers.yaml`, TR-17 and TR-18 added. M2 (2026-12-28) added TA-11, TR-15,
-TR-16 and the "Controls in place after M2" section. Next review at the end of M6
-(detections exist). Changes are recorded in
+TR-16 and the "Controls in place after M2" section. M6 (2027-01-02): detection rules in
+place, with their limits. Next review in M7 (release). Changes are recorded in
 `CHANGELOG.md`.

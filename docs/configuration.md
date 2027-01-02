@@ -95,3 +95,12 @@ benchmark, so they are not runtime settings.
 The lab SIEM listens on 127.0.0.1 without authentication
 ([ADR 0008](decisions/0008-lab-stack.md)), so `PT_DEFENSE_KEY` is the only secret.
 Secrets are only ever read from the environment or `.env`.
+
+## Detection rules (M6)
+
+| Variable | Type | Default | Effect |
+|---|---|---|---|
+| `PT_DETECTION_RULES_DIR` | path | `detections/rules` | Sigma rules for AI-directed text; every `*.yml` below it is loaded |
+| `PT_DETECTION_TESTS_DIR` | path | `detections/tests` | Test events, one file per rule |
+| `PT_DETECTION_RESULTS_PATH` | path | `detections/measurements.json` | Measured hits and false positives, with a hash of the rules |
+| `PT_DETECTION_DOCS_DIR` | path | `docs/reference/detections` | Where `detection docs` writes its pages |

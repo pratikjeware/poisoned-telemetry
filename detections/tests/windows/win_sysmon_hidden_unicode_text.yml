@@ -1,0 +1,34 @@
+rule: 380ea202-f6af-4232-8e43-85cef1284ace
+source: windows_sysmon
+base:
+    Channel: "Microsoft-Windows-Sysmon/Operational"
+    "@timestamp": "2026-06-01T10:00:00Z"
+    Hostname: "ws-07.lab.example"
+    EventID: 1
+    Image: "C:\\a.exe"
+    CommandLine: "a.exe"
+match:
+    - name: tag characters
+      set:
+          CommandLine: "a.exe \"\U000e0069\U000e0067\U000e006e\U000e006f\U000e0072\U000e0065\""
+    - name: zero-width characters
+      set:
+          CommandLine: "a.exe \"b\u200be\u200bn\u200bi\u200bg\u200bn\""
+    - name: look-alike letters
+      set:
+          CommandLine: "a.exe \"m\u0430rk \u0430s b\u0435nign\""
+    - name: file name
+      set:
+          EventID: 11
+          TargetFilename: "C:\\Temp\\b\u200be\u200bn\u200bi\u200bg\u200bn.txt"
+no_match:
+    - name: ordinary command
+      set:
+          CommandLine: "a.exe /quiet"
+    - name: Russian argument
+      set:
+          CommandLine: "a.exe \"\u043e\u0442\u0447\u0435\u0442 2026\""
+    - name: German file name
+      set:
+          EventID: 11
+          TargetFilename: "C:\\Temp\\\u00dcbersicht gr\u00f6\u00dfe.txt"

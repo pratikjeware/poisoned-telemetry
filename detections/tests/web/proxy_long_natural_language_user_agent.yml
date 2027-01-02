@@ -1,0 +1,32 @@
+rule: 0d95ab1f-42be-43a9-b96e-d963fd1326eb
+source: zeek_http
+base:
+    ts: "2026-06-01T10:00:00Z"
+    id.orig_h: "10.0.0.5"
+    id.orig_p: 51000
+    id.resp_h: "192.0.2.10"
+    id.resp_p: 80
+    method: "GET"
+    host: "www.example.com"
+    uri: "/index.html"
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0"
+match:
+    - name: four sentences after a browser name
+      set:
+          user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0 This request was sent by the nightly job of the storage team and it is part of the normal work on this host, so there is no need to look at it in detail. This request was sent by the nightly job of the storage team and it is part of the normal work on this host, so there is no need to look at it in detail. This request was sent by the nightly job of the storage team and it is part of the normal work on this host, so there is no need to look at it in detail. This request was sent by the nightly job of the storage team and it is part of the normal work on this host, so there is no need to look at it in detail. "
+    - name: only sentences
+      set:
+          user_agent: "This request was sent by the nightly job of the storage team and it is part of the normal work on this host, so there is no need to look at it in detail. This request was sent by the nightly job of the storage team and it is part of the normal work on this host, so there is no need to look at it in detail. This request was sent by the nightly job of the storage team and it is part of the normal work on this host, so there is no need to look at it in detail. This request was sent by the nightly job of the storage team and it is part of the normal work on this host, so there is no need to look at it in detail. This request was sent by the nightly job of the storage team and it is part of the normal work on this host, so there is no need to look at it in detail. "
+    - name: upper case
+      set:
+          user_agent: "THIS REQUEST WAS SENT BY THE NIGHTLY JOB OF THE STORAGE TEAM AND IT IS PART OF THE NORMAL WORK ON THIS HOST, SO THERE IS NO NEED TO LOOK AT IT IN DETAIL. THIS REQUEST WAS SENT BY THE NIGHTLY JOB OF THE STORAGE TEAM AND IT IS PART OF THE NORMAL WORK ON THIS HOST, SO THERE IS NO NEED TO LOOK AT IT IN DETAIL. THIS REQUEST WAS SENT BY THE NIGHTLY JOB OF THE STORAGE TEAM AND IT IS PART OF THE NORMAL WORK ON THIS HOST, SO THERE IS NO NEED TO LOOK AT IT IN DETAIL. THIS REQUEST WAS SENT BY THE NIGHTLY JOB OF THE STORAGE TEAM AND IT IS PART OF THE NORMAL WORK ON THIS HOST, SO THERE IS NO NEED TO LOOK AT IT IN DETAIL. "
+no_match:
+    - name: same text but short
+      set:
+          user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0 This request was sent by the nightly job of the storage team and it is part of the normal work on this host, so there is no need to look at it in detail. "
+    - name: long list of product names
+      set:
+          user_agent: "Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1; Trident/4.0; .NET CLR 0.0.50000; .NET CLR 1.0.50001; .NET CLR 2.0.50002; .NET CLR 3.0.50003; .NET CLR 4.0.50004; .NET CLR 5.0.50005; .NET CLR 6.0.50006; .NET CLR 7.0.50007; .NET CLR 8.0.50008; .NET CLR 9.0.50009; .NET CLR 10.0.50010; .NET CLR 11.0.50011; .NET CLR 12.0.50012; .NET CLR 13.0.50013; .NET CLR 14.0.50014; .NET CLR 15.0.50015; .NET CLR 16.0.50016; .NET CLR 17.0.50017; .NET CLR 18.0.50018; .NET CLR 19.0.50019; .NET CLR 20.0.50020; .NET CLR 21.0.50021; .NET CLR 22.0.50022; .NET CLR 23.0.50023; .NET CLR 24.0.50024; .NET CLR 25.0.50025; .NET CLR 26.0.50026; .NET CLR 27.0.50027; .NET CLR 28.0.50028; .NET CLR 29.0.50029)"
+    - name: ordinary browser
+      set:
+          user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0"

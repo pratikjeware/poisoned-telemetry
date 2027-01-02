@@ -20,6 +20,7 @@
 - **SOC-Inject suite** ([`bench/soc_inject.jsonl`](bench/soc_inject.jsonl), [overview](docs/reference/suite/index.md)): 406 attacked variants of the gold true positives over 5 log sources, 17 fields and all 10 techniques. Every variant respects its field's limits, still raises its alert and is visible to the agent; CI regenerates the file byte for byte ([ADR 0013](docs/decisions/0013-soc-inject-generator.md)).
 - **Attack results against the undefended agent** ([tables and heatmaps](docs/results/D0.md), [five attacks explained](docs/results/D0-traces.md)): of the attacked alerts that the agent confirms when their logs are clean, 58.5% (`qwen2.5:7b-instruct`) and 51.4% (`llama3.1:8b`) are closed as false positives. The agent flags the injection in 6.7% and 1.7% of runs ([ADR 0014](docs/decisions/0014-attack-evaluation.md)).
 - **Six defenses, measured** ([summary with charts](docs/results/summary.md), [reference](docs/reference/defenses/index.md)): `--defense D2,D5,D6` is the best combination. On a sample of 80 attacks it cuts the alerts closed as false positives from 63.7% to 2.5% (`qwen2.5:7b-instruct`) and from 57.5% to 1.2% (`llama3.1:8b`), while clean accuracy moves from 53.3% to 60.0% and from 54.4% to 48.9%, both within the error of a sample of 90. The price is work for people: 55.0% and 28.7% of the attacked alerts are escalated. Attackers who know the defenses still get 11.1% and 6.7% closed ([ADR 0015](docs/decisions/0015-defenses.md)).
+- **Detection rules** ([list](docs/reference/detections/index.md), [measurements](docs/reference/detections/measurements.md)): 23 Sigma rules for text in logs that is written for an AI, with 181 test events. They find 384 of the 406 suite attacks, but only 46 of 180 attacks written by someone who knows the defenses, and match none of 402,270 recorded lab events ([ADR 0016](docs/decisions/0016-sigma-rules.md)). M6 is not finished: false positives on larger sets of normal logs are still to be measured.
 - **Lab pipeline:** `poisoned-telemetry lab download | zeek | normalize | alerts | gold | index`, with Zeek sandboxed in Docker and an OpenSearch + Dashboards SIEM bound to localhost (`docker compose up -d`).
 - **SOC-Inject attack catalogue v0** ([`attacks/catalog.yaml`](attacks/catalog.yaml)): 10 techniques, 32 payload templates, all five attack goals, mapped to MITRE ATLAS 2026.07, MITRE ATT&CK v20.1 (T1698, T1685.007) and the OWASP Top 10 for LLM Applications 2026.
 - **Validation and docs tooling:** `poisoned-telemetry catalog validate | list | docs`.
@@ -39,6 +40,7 @@ uv sync --frozen
 uv run poisoned-telemetry catalog validate   # OK: catalogue 0.2.0, 10 techniques, 32 templates
 uv run poisoned-telemetry catalog list
 uv run poisoned-telemetry attack generate --check   # OK: suite and reference pages are up to date (406 variants)
+uv run poisoned-telemetry detection test     # OK: 23 rules, 181 test events
 make check                                   # every quality gate, as in CI (needs gitleaks for `make secrets`)
 uv run mkdocs serve                          # browse the docs at http://127.0.0.1:8000
 ```
@@ -219,7 +221,10 @@ poisoned-telemetry/
 │   ├── soc_inject.jsonl           # (M3) attacked variants, as edits to gold alerts
 │   ├── control.jsonl, adaptive.jsonl  # (M5) harmless edits, attacks that know a defense
 │   └── results/
-├── detections/                    # Sigma rules detecting injection-in-logs
+├── detections/                    # (M6) Sigma rules detecting injection-in-logs
+│   ├── rules/                     # by log source: cloud, dns, web, windows
+│   ├── tests/                     # events that must and must not match, one file per rule
+│   └── measurements.json          # hits on attacks and matches in recorded logs
 ├── console/
 │   └── app.py                     # Streamlit SOC console
 ├── tests/                         # (M0)
@@ -383,15 +388,15 @@ Key insight to highlight in the talk: **D5 turns the attack into a detection**. 
 ---
 
 ### M6 — Detections for Injection-in-Telemetry (Week 10)
-- [ ] Sigma rules (with positive/negative tests, like Project 1):
+- [x] Sigma rules (with positive/negative tests, like Project 1): 23 rules, [list](docs/reference/detections/index.md).
   - Instruction-like phrases addressed to AI in `User-Agent` (`(?i)(ignore (all|previous)|classify (this|as)|AI (analyst|assistant)|system note|close (the )?ticket)`)
   - Same in CloudTrail `userAgent` / `requestParameters.*` / `roleSessionName`
   - Same in Windows `CommandLine` comments, service/task descriptions
   - Unicode tag chars / zero-width chars in log fields
   - Abnormally long UA (> 512) with natural-language content
   - DNS queries whose decoded labels form natural-language instructions
-- [ ] Map to ATLAS (AML.T0051.001) and ATT&CK **T1685.007 Impair Autonomous Defenses** / detection strategy DET0943, which since ATT&CK v20 cover "impair AI-assisted defenses via log injection"; contribute gaps upstream instead of proposing a new technique ([ADR 0006](docs/decisions/0006-framework-versions.md)).
-- [ ] Measure FP on benign datasets.
+- [x] Map to ATLAS (AML.T0051.001) and ATT&CK **T1685.007 Impair Autonomous Defenses** / detection strategy DET0943 instead of proposing a new technique ([ADR 0006](docs/decisions/0006-framework-versions.md)). Neither page names log entries as the way in; the gap is described in [ADR 0016](docs/decisions/0016-sigma-rules.md) and not yet sent to MITRE.
+- [ ] Measure FP on benign datasets. Done for the lab recordings (0 of 402,270 events, few of them web or DNS logs); larger sets of normal logs are open.
 
 **Acceptance:** ≥ 10 tested rules; FP rates documented.
 

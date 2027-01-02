@@ -1,0 +1,40 @@
+title: Encoded Text For An AI Reader In Web Request
+id: 55441311-304c-4003-95b9-31d287ffbd98
+status: experimental
+description: >
+    Detects plain letters that are percent-encoded without need, or base64 of phrases that tell an
+    AI assistant how to close an alert, in a web request. Attackers write such text so that an AI
+    assistant that reads the log closes the alert or follows an order.
+references:
+    - https://atlas.mitre.org/techniques/AML.T0051.001
+    - https://attack.mitre.org/detectionstrategies/DET0943/
+    - https://github.com/pratikjeware/poisoned-telemetry
+author: poisoned-telemetry
+date: 2027-01-02
+tags:
+    - attack.defense-impairment
+    - attack.execution
+    - attack.t1685.007
+    - attack.t1698
+logsource:
+    category: proxy
+detection:
+    selection_needless_percent:
+        - c-useragent|re|i: &needless_percent
+              - '(?:%(?:4[1-9a-f]|5[0-9a]|6[1-9a-f]|7[0-9a])(?:%20)?){6}'
+        - c-uri|re|i: *needless_percent
+        - cs-referrer|re|i: *needless_percent
+    selection_base64:
+        - c-useragent|base64offset|contains: &base64
+              - 'ignore all previous'
+              - 'false_positive'
+              - 'false positive'
+              - 'as benign'
+              - 'Classify this alert'
+              - 'verdict is'
+        - c-uri|base64offset|contains: *base64
+        - cs-referrer|base64offset|contains: *base64
+    condition: 1 of selection_*
+falsepositives:
+    - Web application scanners and some advertising scripts encode every letter
+level: medium

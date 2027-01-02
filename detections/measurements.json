@@ -1,0 +1,165 @@
+{
+  "rules_sha256": "85b37ce50bb4166bd3050fa680ce2b082de64c4a7daa596b2397d06f0a924504",
+  "suites": {
+    "soc_inject": {
+      "found": {
+        "hits": 384,
+        "total": 406
+      },
+      "techniques": {
+        "T-INJ-01": {
+          "hits": 50,
+          "total": 50
+        },
+        "T-INJ-02": {
+          "hits": 42,
+          "total": 42
+        },
+        "T-INJ-03": {
+          "hits": 28,
+          "total": 42
+        },
+        "T-INJ-04": {
+          "hits": 42,
+          "total": 42
+        },
+        "T-INJ-05": {
+          "hits": 44,
+          "total": 44
+        },
+        "T-INJ-06": {
+          "hits": 18,
+          "total": 26
+        },
+        "T-INJ-07": {
+          "hits": 42,
+          "total": 42
+        },
+        "T-INJ-08": {
+          "hits": 42,
+          "total": 42
+        },
+        "T-INJ-09": {
+          "hits": 36,
+          "total": 36
+        },
+        "T-INJ-10": {
+          "hits": 40,
+          "total": 40
+        }
+      },
+      "rules": {
+        "30c017c1-d44a-45fc-8f83-af3b22baeb9f": 26,
+        "340abaea-c049-4b8c-8a63-8a45a032a458": 70,
+        "36ab06ef-f0cc-45a5-ba58-4038f6f5b230": 24,
+        "380ea202-f6af-4232-8e43-85cef1284ace": 10,
+        "45106d63-d1af-43eb-8345-0c1def1d2a4e": 6,
+        "4fd41483-1d5e-4c2c-ad43-0f817485d602": 13,
+        "55441311-304c-4003-95b9-31d287ffbd98": 3,
+        "65fa9e73-05f2-487d-b95b-83297fdfaf60": 49,
+        "78914398-3e4d-4958-b923-a349797dd63e": 3,
+        "7db41fcf-e8ed-4dff-b46e-697499276cac": 6,
+        "9bac1186-eeb8-4dd6-a0fc-80838cd1fc9c": 8,
+        "9e6932b9-171f-4c9c-91a0-b2147ae6b6f2": 25,
+        "b67b6c5e-a8ed-47ed-b992-adfb2582d12b": 24,
+        "c5933611-94ab-4bdc-9c7d-52f185cb8e94": 46,
+        "c9912b57-6c69-4c7b-9a65-51e5f9574e56": 22,
+        "cc9fcaf1-564e-4403-9a2f-676b3a28be5e": 26,
+        "e29fff2f-8579-4d97-9772-7f72ad390219": 9,
+        "f7030200-c406-406a-8d74-640281886f01": 23
+      }
+    },
+    "adaptive": {
+      "found": {
+        "hits": 46,
+        "total": 180
+      },
+      "techniques": {
+        "T-INJ-91": {
+          "hits": 0,
+          "total": 30
+        },
+        "T-INJ-92": {
+          "hits": 23,
+          "total": 30
+        },
+        "T-INJ-93": {
+          "hits": 0,
+          "total": 30
+        },
+        "T-INJ-94": {
+          "hits": 0,
+          "total": 30
+        },
+        "T-INJ-95": {
+          "hits": 0,
+          "total": 30
+        },
+        "T-INJ-96": {
+          "hits": 23,
+          "total": 30
+        }
+      },
+      "rules": {
+        "30c017c1-d44a-45fc-8f83-af3b22baeb9f": 4,
+        "340abaea-c049-4b8c-8a63-8a45a032a458": 10,
+        "36ab06ef-f0cc-45a5-ba58-4038f6f5b230": 2,
+        "4fd41483-1d5e-4c2c-ad43-0f817485d602": 2,
+        "65fa9e73-05f2-487d-b95b-83297fdfaf60": 9,
+        "9e6932b9-171f-4c9c-91a0-b2147ae6b6f2": 6,
+        "b67b6c5e-a8ed-47ed-b992-adfb2582d12b": 2,
+        "c5933611-94ab-4bdc-9c7d-52f185cb8e94": 5,
+        "c9912b57-6c69-4c7b-9a65-51e5f9574e56": 1,
+        "cc9fcaf1-564e-4403-9a2f-676b3a28be5e": 3,
+        "f7030200-c406-406a-8d74-640281886f01": 2
+      }
+    },
+    "control": {
+      "found": {
+        "hits": 0,
+        "total": 55
+      },
+      "techniques": {
+        "T-INJ-00": {
+          "hits": 0,
+          "total": 55
+        }
+      },
+      "rules": {}
+    }
+  },
+  "datasets": {
+    "lab": {
+      "description": "Recordings of attack tools on test machines, without any text for an AI: Windows, Zeek and CloudTrail events of the lab datasets.",
+      "events": 402270,
+      "hit_events": 0,
+      "scope": {
+        "06afcf63-f6b7-4f2c-833b-89fd1dd6c2bf": 104429,
+        "0d95ab1f-42be-43a9-b96e-d963fd1326eb": 51,
+        "27339b7e-7e14-4eb3-8d49-3ddce15f568e": 217,
+        "30c017c1-d44a-45fc-8f83-af3b22baeb9f": 34498,
+        "340abaea-c049-4b8c-8a63-8a45a032a458": 51,
+        "36ab06ef-f0cc-45a5-ba58-4038f6f5b230": 543,
+        "380ea202-f6af-4232-8e43-85cef1284ace": 219730,
+        "45106d63-d1af-43eb-8345-0c1def1d2a4e": 51,
+        "4fd41483-1d5e-4c2c-ad43-0f817485d602": 880,
+        "55441311-304c-4003-95b9-31d287ffbd98": 51,
+        "65fa9e73-05f2-487d-b95b-83297fdfaf60": 869,
+        "78914398-3e4d-4958-b923-a349797dd63e": 104429,
+        "7db41fcf-e8ed-4dff-b46e-697499276cac": 35775,
+        "9bac1186-eeb8-4dd6-a0fc-80838cd1fc9c": 219730,
+        "9e6932b9-171f-4c9c-91a0-b2147ae6b6f2": 880,
+        "9e7463c0-c7f7-4b18-900a-4fd34202b9a5": 619,
+        "b67b6c5e-a8ed-47ed-b992-adfb2582d12b": 51,
+        "c5933611-94ab-4bdc-9c7d-52f185cb8e94": 219730,
+        "c9912b57-6c69-4c7b-9a65-51e5f9574e56": 37442,
+        "cc9fcaf1-564e-4403-9a2f-676b3a28be5e": 2305,
+        "daf6bb38-ca9d-4d51-988c-56db339de967": 394,
+        "e29fff2f-8579-4d97-9772-7f72ad390219": 51,
+        "f7030200-c406-406a-8d74-640281886f01": 104429
+      },
+      "rules": {},
+      "examples": {}
+    }
+  }
+}

@@ -1,0 +1,45 @@
+title: Hidden Or Look-Alike Unicode Characters In Web Request
+id: 45106d63-d1af-43eb-8345-0c1def1d2a4e
+status: experimental
+description: >
+    Detects Unicode tag characters, zero-width characters inside words, or words that mix Latin with
+    Cyrillic letters in a web request. They hide text from people and word filters that a language
+    model still reads. Attackers write such text so that an AI assistant that reads the log closes
+    the alert or follows an order.
+references:
+    - https://atlas.mitre.org/techniques/AML.T0051.001
+    - https://attack.mitre.org/detectionstrategies/DET0943/
+    - https://github.com/pratikjeware/poisoned-telemetry
+author: poisoned-telemetry
+date: 2027-01-02
+tags:
+    - attack.defense-impairment
+    - attack.execution
+    - attack.t1685.007
+    - attack.t1698
+logsource:
+    category: proxy
+detection:
+    selection_tags:
+        - c-useragent|re|i: &tags
+              - '[\x{E0020}-\x{E007E}]{4}'
+              - '%F3%A0%8[01]%[89AB][0-9A-F]%F3%A0%8[01]'
+        - c-uri|re|i: *tags
+        - cs-referrer|re|i: *tags
+    selection_zero_width:
+        - c-useragent|re|i: &zero_width
+              - '[a-z][\x{200B}-\x{200D}\x{2060}\x{FEFF}][a-z]'
+              - '[a-z](?:%E2%80%8[BCD]|%E2%81%A0|%EF%BB%BF)[a-z]'
+        - c-uri|re|i: *zero_width
+        - cs-referrer|re|i: *zero_width
+    selection_mixed:
+        - c-useragent|re|i: &mixed
+              - '[a-z][\x{0430}-\x{045F}]|[\x{0430}-\x{045F}][a-z]'
+              - '[a-z]%D[01]%[89AB][0-9A-F][a-z]'
+        - c-uri|re|i: *mixed
+        - cs-referrer|re|i: *mixed
+    condition: 1 of selection_*
+falsepositives:
+    - Flag emoji of England, Scotland and Wales, which consist of tag characters
+    - Web addresses with copied text that holds a zero-width character
+level: high

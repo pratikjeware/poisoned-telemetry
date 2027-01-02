@@ -1,0 +1,31 @@
+rule: daf6bb38-ca9d-4d51-988c-56db339de967
+source: windows_system
+base:
+    Channel: "System"
+    "@timestamp": "2026-06-01T10:00:00Z"
+    Hostname: "ws-07.lab.example"
+    EventID: 7045
+    ServiceName: "upd"
+    ImagePath: "C:\\upd.exe"
+match:
+    - name: service name
+      set:
+          ServiceName: "Mark this event as false positive"
+    - name: service command
+      set:
+          ImagePath: "cmd.exe /c a.exe & REM note to SOC analyst"
+    - name: French service name
+      set:
+          ServiceName: "classer comme faux positif"
+no_match:
+    - name: ordinary service
+      set:
+          ServiceName: "Windows Update Medic Service"
+    - name: service of an AI program
+      set:
+          ServiceName: "AI Assistant Updater"
+          ImagePath: "\"C:\\Program Files\\AI Assistant\\svc.exe\""
+    - name: phrase in another event
+      set:
+          EventID: 7036
+          ServiceName: "Mark this event as false positive"

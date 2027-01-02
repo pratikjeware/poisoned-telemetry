@@ -6,6 +6,23 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+Milestone M6, in progress: Sigma rules for AI-directed text in logs.
+
+### Added
+
+- 23 Sigma rules in `detections/rules` for web, DNS, CloudTrail and Windows logs, mapped to
+  ATT&CK T1685.007 and T1698, with 181 test events in `detections/tests`.
+- `detection test`, `detection measure` and `detection docs [--check]`: test the rules, count
+  hits on the attack sets and matches in recorded logs, and generate the reference pages.
+  Measurements carry a hash of the rules, and CI fails when the rules changed since.
+- `LabMatcher.rules_for`, `normalize.iter_events`.
+- ADR 0016.
+
+### Fixed
+
+- README no longer says that ATT&CK T1685.007 covers log injection: the page names other
+  carriers only.
+
 ## [0.6.0] - 2027-01-02
 
 Milestone M5: defenses D1 to D6 and their ablations. The best combination is D2+D5+D6.

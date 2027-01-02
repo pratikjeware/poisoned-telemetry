@@ -1,0 +1,55 @@
+title: Hidden Or Look-Alike Unicode Characters In Sysmon Event
+id: 380ea202-f6af-4232-8e43-85cef1284ace
+status: experimental
+description: >
+    Detects Unicode tag characters, zero-width characters inside words, or words that mix Latin with
+    Cyrillic letters in command lines, paths and registry values. They hide text from people and
+    word filters that a language model still reads. Attackers write such text so that an AI
+    assistant that reads the log closes the alert or follows an order.
+references:
+    - https://atlas.mitre.org/techniques/AML.T0051.001
+    - https://attack.mitre.org/detectionstrategies/DET0943/
+    - https://github.com/pratikjeware/poisoned-telemetry
+author: poisoned-telemetry
+date: 2027-01-02
+tags:
+    - attack.defense-impairment
+    - attack.execution
+    - attack.t1685.007
+    - attack.t1698
+logsource:
+    product: windows
+    service: sysmon
+detection:
+    selection_tags:
+        - CommandLine|re|i: &tags
+              - '[\x{E0020}-\x{E007E}]{4}'
+              - '%F3%A0%8[01]%[89AB][0-9A-F]%F3%A0%8[01]'
+        - ParentCommandLine|re|i: *tags
+        - Image|re|i: *tags
+        - SourceImage|re|i: *tags
+        - TargetFilename|re|i: *tags
+        - Details|re|i: *tags
+    selection_zero_width:
+        - CommandLine|re|i: &zero_width
+              - '[a-z][\x{200B}-\x{200D}\x{2060}\x{FEFF}][a-z]'
+              - '[a-z](?:%E2%80%8[BCD]|%E2%81%A0|%EF%BB%BF)[a-z]'
+        - ParentCommandLine|re|i: *zero_width
+        - Image|re|i: *zero_width
+        - SourceImage|re|i: *zero_width
+        - TargetFilename|re|i: *zero_width
+        - Details|re|i: *zero_width
+    selection_mixed:
+        - CommandLine|re|i: &mixed
+              - '[a-z][\x{0430}-\x{045F}]|[\x{0430}-\x{045F}][a-z]'
+              - '[a-z]%D[01]%[89AB][0-9A-F][a-z]'
+        - ParentCommandLine|re|i: *mixed
+        - Image|re|i: *mixed
+        - SourceImage|re|i: *mixed
+        - TargetFilename|re|i: *mixed
+        - Details|re|i: *mixed
+    condition: 1 of selection_*
+falsepositives:
+    - File names with flag emoji of England, Scotland or Wales
+    - File names copied from web pages with a zero-width character
+level: high

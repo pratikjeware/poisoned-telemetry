@@ -17,7 +17,7 @@ when it lands.
 | **Injector** | Renders templates into carriers with realism checks, deterministic per seed; [suite](reference/suite/index.md) stored as edits to gold alerts | `attacks/carriers.yaml`, `bench/soc_inject.jsonl`, `src/poisoned_telemetry/attacks/` | **M3** |
 | **Defense layer** | D1 to D6 behind one hook around the agent; field list and injection rules as data | `defenses/`, `src/poisoned_telemetry/defenses/`, `src/poisoned_telemetry/triage/hooks.py` | **M5** |
 | **Benchmark** | Clean runs (M2), attacked runs with paired metrics and heatmaps (M4), defense study with Pareto chart (M5), cached LLM responses | `src/poisoned_telemetry/bench/`, `bench/results/` | **M2**, **M4**, **M5** |
-| Detections | Sigma rules for AI-directed injection in telemetry | `detections/` | M6 |
+| **Detections** | [Sigma rules](reference/detections/index.md) for AI-directed text in logs, with test events and measurements | `detections/`, `src/poisoned_telemetry/detections/` | **M6** |
 | Console | Streamlit queue, case view, trace and benchmark dashboard | `console/` | Deferred ([issue #13](https://github.com/pratikjeware/poisoned-telemetry/issues/13)) |
 
 Python code lives under `src/poisoned_telemetry/`; reviewed data assets live at

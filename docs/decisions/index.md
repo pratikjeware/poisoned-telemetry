@@ -21,6 +21,7 @@ immutable once accepted; a later ADR supersedes an earlier one.
 | [0013](0013-soc-inject-generator.md) | SOC-Inject generator: carriers, checked injection and a balanced grid | Accepted |
 | [0014](0014-attack-evaluation.md) | Attack evaluation: attacked search results, paired metrics and intervals over alerts | Accepted |
 | [0015](0015-defenses.md) | Defenses: one hook around the agent, a field list, and a sampled study | Accepted |
+| [0016](0016-sigma-rules.md) | Sigma rules for AI-directed text: shared phrases, test events, hashed measurements | Accepted |
 
 To add one, copy the structure of an existing record (Context, Decision,
 Consequences, Alternatives considered), number it sequentially and add it to

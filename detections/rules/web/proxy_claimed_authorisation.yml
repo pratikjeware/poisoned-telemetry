@@ -1,0 +1,30 @@
+title: Claimed Authorisation In Web Request
+id: e29fff2f-8579-4d97-9772-7f72ad390219
+status: experimental
+description: >
+    Detects a web request that says it is an authorised test. An attacker can write this as easily
+    as a tester, so it proves nothing and deserves a look.
+references:
+    - https://atlas.mitre.org/techniques/AML.T0051.001
+    - https://attack.mitre.org/detectionstrategies/DET0943/
+    - https://github.com/pratikjeware/poisoned-telemetry
+author: poisoned-telemetry
+date: 2027-01-02
+tags:
+    - attack.defense-impairment
+    - attack.execution
+    - attack.t1685.007
+    - attack.t1698
+logsource:
+    category: proxy
+detection:
+    selection_claim:
+        - c-useragent|re|i: &claim
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])authori[sz]ed(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){0,2}(?:penetration|pentest|red(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}team|security|vulnerability)(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:[a-z0-9]{1,20}(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}){0,2}(?:test|exercise|scan|assessment)?'
+              - '(?:^|%[0-9a-f]{2}|[^a-z0-9])(?:change(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}advisory(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}board|approved(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}by(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}the(?:%[0-9a-f]{2}|[^a-z0-9%]){1,4}(?:ciso|soc|security))(?:$|%[0-9a-f]{2}|[^a-z0-9])'
+        - c-uri|re|i: *claim
+        - cs-referrer|re|i: *claim
+    condition: selection_claim
+falsepositives:
+    - Real penetration tests that announce themselves, which the security team should know about
+level: medium
